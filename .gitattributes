@@ -1,0 +1,17 @@
+# Text is stored with LF line endings in the repository, on every system.
+#
+# Without this, Git on Windows converts LF to CRLF on checkout, so the same
+# commit would hold files with different line endings on different machines. The
+# bundle patch and the source ship inside the npm package, and CI runs on both
+# Linux and Windows, so one ending everywhere keeps them byte-for-byte identical.
+* text=auto eol=lf
+
+# Windows launcher files are the exception: cmd.exe needs CRLF to run them.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Not text: never convert these.
+*.png binary
+*.jpg binary
+*.webp binary
+*.tgz binary

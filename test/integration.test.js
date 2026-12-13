@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { apply } from '../index.js'
+
+// These tests run the real context-mode this package depends on, so they exercise
+// the same hook file the plugin ships with. They are skipped where it is absent.
+const PLUGIN_DIR = dirname(dirname(fileURLToPath(import.meta.url)))
+const available = existsSync(join(PLUGIN_DIR, 'node_modules', 'context-mode', 'hook.mjs'))
+
+// A private store keeps test writes out of the index an interactive session uses.
+const store = mkdtempSync(join(tmpdir(), 'dsh-context-mode-pure-store-'))
+
+function harness(config = {}, services = {}) {
+  const handlers = {}
+  const warnings = []
+  const ctx = {
+    on: (name, fn) => { handlers[name] = fn; return () => {} },
+    get: name => services[name],
+    provide: () => {},
+    logger: { warn: message => warnings.push(message) },
+  }
+  apply(ctx, { projectRoot: store, storageDir: store, ...config })
+  return { handlers, warnings }
+}
+
+const agent = { session: { header: { id: 'it-session' } } }
+const bigText = Array.from({ length: 400 }, (_, i) => `it row ${i} 中文内容`).join('\n')
+const accept = async () => ({ kind: 'accept' })
+const textResult = text => ({ isError: false, content: [{ type: 'text', text }] })
+const textsOf = decision => decision.content.filter(block => block.type === 'text').map(block => block.text)
+const bash = (callId, extra = {}) => ({ name: 'pwsh', arguments: { command: 'echo 中文内容' }, callId, agent, ...extra })
+
+// Stand-ins for the real hook drive the failure paths deterministically.
+let standInCount = 0
+function standIn(body) {
+  const script = join(store, `hook-${standInCount++}.mjs`)
+  writeFileSync(script, body)
+  return script
+}
+
+test.after(() => {
+  // The store can still hold open handles on Windows right after shutdown.
+  try { rmSync(store, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
+})
+
+test('integration: a large Bash result becomes the upstream pointer', { skip: !available }, async () => {
+  const { handlers, warnings } = harness()
+  const decision = await handlers['tools/post-execute'](bash('it-bash'), textResult(bigText), accept)
+  const out = decision.content[0].text
+  assert.match(out, /Cut, \d+ B/)
+  assert.ok(out.includes('mcp__context-mode__ctx_search'))
+  assert.ok(!out.includes('mcp__plugin_context-mode_context-mode__'))
+  // The pointer embeds the command; intact Chinese proves our JSON-in / UTF-8-out path.
+  assert.ok(out.includes('中文内容'))
+  assert.deepEqual(warnings, [])
+})
+
+test('integration: read, grep and web_fetch results are replaced too', { skip: !available }, async () => {
+  const { handlers } = harness()
+  const cases = [
+    ['read', { file_path: join(store, 'it.txt') }],
+    ['grep', { pattern: 'it row' }],
+    ['web_fetch', { url: 'https://example.com/it' }],
+  ]
+  for (const [name, args] of cases) {
+    const decision = await handlers['tools/post-execute']({ name, arguments: args, callId: `it-${name}`, agent }, textResult(bigText), accept)
+    assert.ok(textsOf(decision).some(text => text.includes('Cut,')), `${name} was not replaced`)
+  }
+})
+
+test('integration: text an earlier policy added survives the replacement', { skip: !available }, async () => {
+  const { handlers } = harness()
+  const toolText = { type: 'text', text: bigText }
+  const policyText = { type: 'text', text: 'policy note' }
+  const decision = await handlers['tools/post-execute'](
+    bash('it-policy'),
+    { isError: false, content: [toolText] },
+    async () => ({ kind: 'accept', content: [toolText, policyText] }),
+  )
+  assert.deepEqual(textsOf(decision).filter(text => text === 'policy note'), ['policy note'])
+  assert.equal(textsOf(decision).length, 2)
+})
+
+test('integration: an ordinary call draws no warning', { skip: !available }, async () => {
+  const { handlers, warnings } = harness()
+  // Upstream answers "no decision" with exit 0 and an empty stdout; that must stay silent.
+  const small = { kind: 'accept' }
+  assert.equal(await handlers['tools/post-execute'](bash('it-small'), textResult('short output'), async () => small), small)
+  const ranged = { name: 'read', arguments: { file_path: join(store, 'missing.txt'), limit: 3 }, callId: 'it-ranged', agent }
+  const allow = { kind: 'allow' }
+  assert.equal(await handlers['tools/pre-execute'](ranged, async () => allow), allow)
+  assert.deepEqual(warnings, [])
+})
+
+test('integration: an unranged read of a large file is denied with the upstream reason', { skip: !available }, async () => {
+  const { handlers } = harness()
+  const file = join(store, 'big.txt')
+  writeFileSync(file, 'x\n'.repeat(60_000))
+  const decision = await handlers['tools/pre-execute']({ name: 'read', arguments: { file_path: file }, callId: 'it-deny', agent }, async () => ({ kind: 'allow' }))
+  assert.equal(decision.kind, 'deny')
+  assert.match(decision.reason, /one-read limit/)
+})
+
+test('integration: a relative read is judged against the session directory', { skip: !available }, async () => {
+  const workspace = mkdtempSync(join(tmpdir(), 'dsh-context-mode-pure-ws-'))
+  writeFileSync(join(workspace, 'server.py'), 'x\n'.repeat(60_000))
+  const services = {
+    fs: { resolve: async (path, opts) => ({ path: join(opts.cwd, path) }), processPath: target => target.path },
+    workingDirectory: { get: () => workspace },
+  }
+  const { handlers } = harness({}, services)
+  try {
+    const decision = await handlers['tools/pre-execute']({ name: 'read', arguments: { file_path: 'server.py' }, callId: 'it-relative', agent }, async () => ({ kind: 'allow' }))
+    assert.equal(decision.kind, 'deny')
+    assert.match(decision.reason, /one-read limit/)
+  } finally { rmSync(workspace, { recursive: true, force: true }) }
+})
+
+test('integration: a call without an agent is left alone', { skip: !available }, async () => {
+  const { handlers } = harness()
+  const exec = { name: 'pwsh', arguments: { command: 'echo it' }, callId: 'it-noagent' }
+  const original = { kind: 'accept' }
+  assert.equal(await handlers['tools/post-execute'](exec, textResult(bigText), async () => original), original)
+  const allow = { kind: 'allow' }
+  assert.equal(await handlers['tools/pre-execute'](exec, async () => allow), allow)
+})
+
+test('integration: a value-replacement decision is left untouched', { skip: !available }, async () => {
+  const { handlers } = harness()
+  const valued = { kind: 'accept', value: { ok: true } }
+  assert.equal(await handlers['tools/post-execute'](bash('it-value'), textResult(bigText), async () => valued), valued)
+})
+
+test('integration: an already-aborted call returns without running the hook', { skip: !available }, async () => {
+  const { handlers, warnings } = harness()
+  const original = { kind: 'accept' }
+  const decision = await handlers['tools/post-execute'](bash('it-abort', { signal: AbortSignal.abort() }), textResult(bigText), async () => original)
+  assert.equal(decision, original)
+  assert.deepEqual(warnings, [])
+})
+
+test('integration: a missing hook script fails open and names the error', { skip: !available }, async () => {
+  const { handlers, warnings } = harness({ hookPath: join(store, 'no-such-hook.mjs') })
+  const original = { kind: 'accept' }
+  assert.equal(await handlers['tools/post-execute'](bash('it-missing'), textResult(bigText), async () => original), original)
+  // Node itself starts, then exits 1 because the script is absent. The head of its
+  // stderr carries the cause, which a tail would have cut off behind the stack.
+  const warning = warnings.at(-1)
+  assert.match(warning, /hook exited with code 1, passing through/)
+  assert.match(warning, /Cannot find module '.*no-such-hook\.mjs'/)
+})
+
+test('integration: a hook that exits non-zero fails open and reports the code', { skip: !available }, async () => {
+  const { handlers, warnings } = harness({ hookPath: standIn('process.stderr.write("boom")\nprocess.exit(3)\n') })
+  const original = { kind: 'accept' }
+  assert.equal(await handlers['tools/post-execute'](bash('it-crash'), textResult(bigText), async () => original), original)
+  assert.match(warnings.at(-1), /exited with code 3.*boom/)
+})
+
+test('integration: an unparseable reply fails open and says so', { skip: !available }, async () => {
+  const { handlers, warnings } = harness({ hookPath: standIn('process.stdout.write("not json")\n') })
+  const original = { kind: 'accept' }
+  assert.equal(await handlers['tools/post-execute'](bash('it-garbage'), textResult(bigText), async () => original), original)
+  assert.match(warnings.at(-1), /unparseable/)
+})

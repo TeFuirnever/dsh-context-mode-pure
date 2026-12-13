@@ -1,0 +1,43 @@
+# context-mode for DeepSeek Harness, as two rows.
+#
+# 1. `context-mode` maps DSH tool calls onto context-mode's hook and publishes
+#    where the upstream package lives.
+# 2. `context-mode-server` starts the upstream MCP server from that location on
+#    the Node DeepSeek Harness embeds, which is what gives the model the ctx_* tools.
+#
+# No path is written here for context-mode itself: both rows take theirs from the
+# first row's code, so the dependency this bundle installs is the one that runs.
+#
+# Both rows keep their index under DSH's own home. Context-mode's index format
+# changes between releases and an older release cannot read what a newer one
+# wrote, so a copy installed next to this plugin must not share a store with a
+# context-mode the user installed for other tools.
+#
+# `projectRoot` is the one setting the installer must supply: the directory
+# context-mode indexes this workspace under. Upstream keeps one index per
+# directory and `ctx_search` reads only the one it was started in, so the hook
+# and the MCP server must agree on it or a `Cut, N B` pointer names an entry
+# ctx_search never sees. Set it to the folder you work in, for example your
+# project's root. Until it is set, the bundle does not activate and DSH says why.
+- insert:
+    - id: context-mode
+      name: 'dsh-context-mode-pure'
+      config:
+        projectRoot: ''
+        storageDir: !!js "dshHomePath('context-mode')"
+    - id: context-mode-server
+      name: '@deepseek-ai/dsh-mcp-client'
+      inject: [contextModeUpstream]
+      config:
+        serverName: context-mode
+        transport: stdio
+        cwd: !!js "ctx.get('contextMode').projectRoot"
+        command: !!js "process.execPath"
+        args:
+          - !!js "ctx.contextModeUpstream.serverPath"
+          - server
+          - --agent
+          - opencode
+        env:
+          CONTEXT_MODE_DATA_DIR: !!js "ctx.contextModeUpstream.storageDir"
+        failOnStartupError: true

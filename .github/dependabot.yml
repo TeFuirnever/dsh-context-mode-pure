@@ -1,0 +1,27 @@
+# Dependabot opens a pull request whenever context-mode publishes a release.
+#
+# Following upstream is this plugin's point: it runs the published package
+# unmodified, so an update is a version bump and nothing else. Each pull request
+# runs the test suite through ci.yml, and the integration tests run the new
+# release for real, so the request shows at once whether the plugin still works.
+#
+# Two things to read on each request before merging:
+#
+#   - the index schema. docs/DESIGN.md explains why the plugin keeps its own
+#     store; a schema change upstream is what that decision protects against.
+#   - src/adapters/claude-code.ts in the upstream diff. The plugin builds its
+#     payloads and reads the replies by that file's shapes; if it changed, re-check
+#     the line numbers the design note cites.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # One dependency, one release at a time: a failed check names the release.
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - dependencies

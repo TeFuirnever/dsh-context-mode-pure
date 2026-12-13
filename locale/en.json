@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "context-mode",
+    "description": "Keeps large tool output out of the conversation and makes it searchable: oversized results are stored and replaced by a one-line pointer, reads above the one-read limit are refused, and the model can recall earlier work with ctx_resume. After installing, set the folder to index: in your profile's cordis.patch.yml add a row with id context-mode and name dsh-context-mode-pure whose config holds projectRoot (your working folder, an absolute path) and storageDir set to !!js \"dshHomePath('context-mode')\". The plugin stays inactive until projectRoot is set. Brings its own copy of context-mode, kept apart from one installed for other tools.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "name": "dsh-context-mode-pure",
+  "version": "0.1.0",
+  "description": "context-mode for DeepSeek Harness: keeps large tool output out of the context window and searchable through ctx_search.",
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/plugin.test.js test/integration.test.js",
+    "test:unit": "node --test test/plugin.test.js",
+    "test:integration": "node --test test/integration.test.js",
+    "test:e2e": "node scripts/e2e.mjs",
+    "prepack": "node --test test/plugin.test.js test/integration.test.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
+    "docs/DESIGN.md"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.2.3-0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "context-mode",
+    "context-engineering",
+    "token-optimization",
+    "cordis"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TeFuirnever/dsh-context-mode-pure.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TeFuirnever/dsh-context-mode-pure/issues"
+  },
+  "homepage": "https://github.com/TeFuirnever/dsh-context-mode-pure#readme",
+  "dependencies": {
+    "context-mode": "2.2.17"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

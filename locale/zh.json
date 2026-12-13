@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "context-mode",
+    "description": "让过长的工具输出不进入对话，并且随时可以搜回来：过大的结果会被保存并换成一行指引，超过单次读取上限的读取会被拒绝，模型还可以用 ctx_resume 回想之前的工作。安装后需要设置要索引的文件夹：在 profile 的 cordis.patch.yml 中添加一行，id 为 context-mode、name 为 dsh-context-mode-pure，其 config 包含 projectRoot（你的工作文件夹，绝对路径）和 storageDir（设为 !!js \"dshHomePath('context-mode')\"）。设置 projectRoot 之前插件不会启用。插件自带一份 context-mode，与为其他工具安装的那份互不影响。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

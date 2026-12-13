@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Context bridge">
+  <rect width="64" height="64" rx="14" fill="#0f2a43"/>
+  <path d="M12 22h16a8 8 0 0 1 8 8v12" fill="none" stroke="#4ec3a8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M12 44h10" fill="none" stroke="#4ec3a8" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="46" cy="44" r="9" fill="none" stroke="#f2c14e" stroke-width="4"/>
+  <path d="M52.5 50.5 58 56" fill="none" stroke="#f2c14e" stroke-width="4" stroke-linecap="round"/>
+  <path d="M36 18h12" fill="none" stroke="#4ec3a8" stroke-width="4" stroke-linecap="round"/>
+</svg>
