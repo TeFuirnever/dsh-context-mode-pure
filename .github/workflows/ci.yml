@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The plugin is used on Windows and on Unix; path handling differs between them.
-        os: [ubuntu-latest, windows-latest]
+        # The plugin is used on Windows, Linux and macOS; path handling differs.
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
 

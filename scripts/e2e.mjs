@@ -30,22 +30,57 @@ function check(label, ok, detail = '') {
   return ok
 }
 
+/** Locate the launcher across OS layouts. Windows/Linux keep resources/app.asar
+ *  beside the executable; macOS keeps Resources/app.asar inside the .app bundle
+ *  (Contents/Resources), several levels up when DSH_NODE_EXECUTABLE points at a
+ *  helper binary. Walk up until one of the two shapes is found. */
+function findLauncher(exe) {
+  let dir = dirname(exe)
+  for (let i = 0; i < 8; i++) {
+    for (const resources of ['resources', 'Resources']) {
+      // Check the archive file itself: plain Node cannot stat paths *inside* an
+      // asar, but the Electron executable we hand the inner path to can read it.
+      if (existsSync(join(dir, resources, 'app.asar'))) {
+        return join(dir, resources, 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js')
+      }
+    }
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  throw new Error(`cannot locate the dsh launcher under ${exe}: no resources/app.asar or Resources/app.asar`)
+}
+
+/** npm beside the running Node, else on PATH. macOS bundles Node differently, so
+ *  fall back to a PATH npm when no bundled npm-cli.js is found. */
+function npmCommand() {
+  let dir = dirname(process.execPath)
+  for (let i = 0; i < 4; i++) {
+    const cli = join(dir, 'node_modules', 'npm', 'bin', 'npm-cli.js')
+    if (existsSync(cli)) return { cmd: process.execPath, pre: [cli], shell: false }
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return { cmd: 'npm', pre: [], shell: true }
+}
+
 /** Run the launcher with an isolated home, so the check never touches the profile in use. */
 function dsh(home, args) {
   const exe = process.env.DSH_NODE_EXECUTABLE
   if (!exe) throw new Error('DSH_NODE_EXECUTABLE is not set: run this from a DeepSeek Harness session, or point the variable at the DeepSeek Harness executable')
-  const cli = join(dirname(exe), 'resources', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js')
+  const cli = findLauncher(exe)
   const result = spawnSync(exe, [cli, ...args], { env: { ...process.env, DSH_HOME: home }, encoding: 'utf8', timeout: 180_000 })
   return { code: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '', error: result.error }
 }
 
 const work = mkdtempSync(join(tmpdir(), 'dsh-context-mode-pure-e2e-'))
 try {
-  // npm is found next to the running Node, so nothing has to be on PATH.
+  // npm is found next to the running Node when present, else on PATH.
   // `prepack` runs the test suite, whose output would corrupt the JSON this reads;
   // the tests have their own command, so packing here skips the scripts.
-  const npm = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')
-  const packed = spawnSync(process.execPath, [npm, 'pack', '--ignore-scripts', '--pack-destination', work, '--json'], { cwd: PACKAGE_ROOT, encoding: 'utf8', timeout: 120_000 })
+  const npm = npmCommand()
+  const packed = spawnSync(npm.cmd, [...npm.pre, 'pack', '--ignore-scripts', '--pack-destination', work, '--json'], { cwd: PACKAGE_ROOT, encoding: 'utf8', timeout: 120_000, shell: npm.shell })
   if (!check('the plugin packs', packed.status === 0, packed.stderr)) throw new Error('nothing to install')
   const tarball = join(work, JSON.parse(packed.stdout)[0].filename)
 
