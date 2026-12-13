@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Unit and integration tests
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The plugin is used on Windows and on Unix; path handling differs between them.
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      # context-mode requires Node 24.15 or newer.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      # The integration tests run the real context-mode this package depends on.
+      - name: Unit and integration tests
+        run: npm test
+
+      # `npm pack` runs the tests first through prepack, so a broken build cannot be packed.
+      - name: Pack
+        run: npm pack --dry-run
