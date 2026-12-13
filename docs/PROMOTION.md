@@ -75,3 +75,22 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
 已在 **DSH 0.2.2 与 0.3.0** 上测试，依赖 **context-mode 2.2.17**；30 个单元+集成测试、16 项端到端检查，CI 覆盖 Linux 与 Windows。已知限制：`ctx_search` 匹配不到两字中文词（按原文词组搜，或用指引给出的搜索命令）。
 
 仓库与文档见上方链接。许可证：插件 MIT，context-mode 为 Elastic License 2.0。
+
+---
+
+## Promotion channels (record)
+
+- **DeepSeek Harness official** — Show Your Plugins discussion:
+  https://github.com/deepseek-ai/deepseek-harness/discussions/15459 (this post, with the
+  mascot + the two explainer diagrams).
+- **context-mode official** — feature request issue (the repo does **not** accept pull
+  requests; its feature template says "File the idea; the owner implements it"):
+  https://github.com/mksglu/context-mode/issues/1498 (with images). Asks to document /
+  support the DSH integration.
+- **awesome-dsh-plugin** — curated list. Entry + icon prepared on the fork branch
+  `add-dsh-context-mode-pure`; the list requires the plugin repo to be ≥1 day old, so the
+  PR opens once that bar is met.
+- Visuals: `docs/assets/whale-girl-maid-portrait.png` (canonical mascot, Krea2 IP-reference
+  render from `deepseek.png`), `how-it-works.png`, `context-saved.png`, `icon-512.png`.
+  context-mode's own official figures are Elastic License 2.0; we link to upstream rather
+  than rehosting them.
