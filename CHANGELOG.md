@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to this plugin are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[SemVer](https://semver.org/).
+
+## [0.1.1]
+
+### Fixed
+- Tool interception on DeepSeek Harness 0.3.0. DSH 0.3.0 dispatches
+  `tools/pre-execute`, `tools/post-execute` and `agent/created` through an
+  agent-scoped carrier; a non-global listener on the plugin row's own context was
+  filtered out, so the read gate and the result replacement silently never ran.
+  All three listeners are now registered with `global: true` (harmless on 0.2.2,
+  which carries no scope filter). Verified live on 0.3.0: an oversized unranged
+  read is denied and a large command result becomes a `ctx_search` pointer.
+
+### Added
+- A unit test asserting every event listener is registered global, so a future
+  edit cannot quietly drop it.
+
+## [0.1.0]
+
+### Added
+- Initial release. Runs the published `context-mode` npm package **unmodified**
+  inside DeepSeek Harness: starts its MCP server for the `ctx_*` tools and maps
+  DSH `pwsh` / `bash` / `read` / `grep` / `web_fetch` calls onto context-mode's own
+  Claude Code hook, so large tool results are stored and replaced by a one-line
+  pointer, and reads above the one-read limit are refused.
+- Keeps its own index under `~/.dsh/context-mode`, separate from other
+  context-mode installs.
+- `projectRoot` / `storageDir` configuration; the bundle refuses to activate
+  without an absolute `projectRoot`.
+- Unit + integration tests (integration runs the real context-mode hook) and a
+  16-check end-to-end test that installs the packed plugin with the real `dsh`
+  CLI; CI on Linux and Windows.
+- Declared support for DeepSeek Harness 0.2.2 and 0.3.0.
+
+[0.1.1]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.1.1
+[0.1.0]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.1.0
