@@ -2,6 +2,8 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+<p align="center"><img src="docs/assets/whale-girl-mascot.png" alt="dsh-context-mode-pure whale-girl mascot" width="830"></p>
+
 Keeps large tool output out of your agent's conversation and makes it searchable.
 
 When a tool prints more than a few kilobytes, a coding agent normally keeps all

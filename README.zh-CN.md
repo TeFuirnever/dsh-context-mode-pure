@@ -2,6 +2,8 @@
 
 [English](README.md) | **简体中文**
 
+<p align="center"><img src="docs/assets/whale-girl-mascot.png" alt="dsh-context-mode-pure 鲸鱼娘吉祥物" width="830"></p>
+
 让过长的工具输出不进入对话，并且随时可以搜回来。
 
 工具输出超过几千字节时，编码代理通常会把全部内容留在上下文里，之后每一轮都要为它重复付出代价。本插件把 [context-mode](https://github.com/mksglu/context-mode) 接入 [DeepSeek Harness](https://www.deepseek.com/harness/)：输出保存在你的机器上，模型看到的只是一行指引。需要某个细节时，它只搜索那个细节，也只取回那个细节。
