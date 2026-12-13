@@ -1,0 +1,77 @@
+> **Unofficial community plugin.** Independently maintained, not reviewed or endorsed by DeepSeek. Verify the source and assess risks before installing.
+
+# dsh-context-mode-pure
+
+Keeps large tool output out of your agent's conversation and makes it searchable. It runs the published [`context-mode`](https://github.com/mksglu/context-mode) package **unmodified** and connects it to DeepSeek Harness — so it follows upstream releases instead of keeping a fork of their code.
+
+When a tool prints more than ~16 KB, the full output is stored on your machine and the model sees a one-line pointer instead of the whole dump. When it needs a detail later, it searches for just that detail.
+
+```
+$ some-command
+…
+Cut, 43092 B. Call mcp__context-mode__ctx_search({queries:["some-command"], source:"s1"}) …
+```
+
+## What it does
+
+- **Stores large results, leaves a pointer.** `pwsh`, `bash`, `read`, `grep` and `web_fetch` results are handled; every other tool is left as it is.
+- **Refuses oversized reads before they reach the conversation.** Reading a file above context-mode's one-read limit is denied with a reason telling the model to read it in parts. A ranged read is not refused.
+- **Recalls earlier work.** At session start the model is told it can call `ctx_resume` for a summary of what happened before.
+
+The thresholds, the pointer wording and the store are all context-mode's own. The plugin only starts context-mode inside DSH and maps DSH tool calls onto context-mode's own Claude Code hook.
+
+## Install
+
+```sh
+dsh plugin add dsh-context-mode-pure
+```
+
+Then set the folder you work in, in your profile's `cordis.patch.yml` (both lines are needed):
+
+```yaml
+- id: context-mode
+  name: dsh-context-mode-pure
+  config:
+    projectRoot: 'D:\Projects\my-app'   # your folder; inside a git repo any folder of it works
+    storageDir: !!js "dshHomePath('context-mode')"
+```
+
+No global context-mode install and no `node` on PATH needed — the package ships with the plugin and runs on the Node DSH already embeds. The plugin keeps its **own** index under `~/.dsh/context-mode`, separate from any context-mode you installed for other tools.
+
+## Compatibility & tests
+
+- Tested on **DSH 0.2.2 and 0.3.0** (0.3.0-rc.1). On 0.3.0 the tool events are dispatched through an agent scope; the plugin registers global listeners so the gate and replacement still fire. Verified live: a 232 KB unranged read is denied, and a 43 KB command result becomes a pointer that `ctx_search` reads back.
+- Depends on **context-mode 2.2.17**; Dependabot follows upstream releases.
+- **30 unit + integration tests** (integration runs the real context-mode hook) and a **16-check end-to-end** test that packs the plugin and installs it with the real `dsh` CLI. CI runs on Linux and Windows.
+
+## Honest limits
+
+- Two-character Chinese words (e.g. `迁移`, `端口`) do not match in `ctx_search`; search a phrase as it appears in the text (`数据库迁移`), or use the search command the pointer names, which has no such limit.
+- Only results above context-mode's threshold are stored.
+- Replacement happens after a result exists — the command still runs; the plugin replaces what reaches the conversation, so it does not speed up the command itself.
+
+## Links
+
+- GitHub: https://github.com/TeFuirnever/dsh-context-mode-pure
+- npm: https://www.npmjs.com/package/dsh-context-mode-pure
+- Design notes (every decision + the experiment behind it): https://github.com/TeFuirnever/dsh-context-mode-pure/blob/main/docs/DESIGN.md
+
+License: MIT (plugin). context-mode itself is Elastic License 2.0.
+
+---
+
+## 中文简介
+
+**非官方社区插件**，独立维护，未经 DeepSeek 审核或推荐，安装前请自行确认来源并评估风险。
+
+`dsh-context-mode-pure` 把过长的工具输出移出对话、并可随时搜回。它**不做修改地运行发布版 context-mode**，只负责把它接入 DeepSeek Harness，因此跟随上游版本，而不是维护一份代码副本。
+
+- 工具输出超过约 16 KB 时，完整内容存到本机，模型只看到一行指引；需要细节时用 `ctx_search` 只取回那一部分。处理 `pwsh`/`bash`/`read`/`grep`/`web_fetch`，其余工具不动。
+- 超过单次读取上限的读取会在进入对话前被拒绝，并提示分段读取。
+- 会话开始时提示模型可用 `ctx_resume` 回想之前的工作。
+
+安装：`dsh plugin add dsh-context-mode-pure`，然后在 profile 的 `cordis.patch.yml` 里设置 `projectRoot`（你的工作目录）和 `storageDir`（见上方示例）。无需全局安装 context-mode，也无需 PATH 上有 node；索引独立保存在 `~/.dsh/context-mode`，不影响你为其他工具装的 context-mode。
+
+已在 **DSH 0.2.2 与 0.3.0** 上测试，依赖 **context-mode 2.2.17**；30 个单元+集成测试、16 项端到端检查，CI 覆盖 Linux 与 Windows。已知限制：`ctx_search` 匹配不到两字中文词（按原文词组搜，或用指引给出的搜索命令）。
+
+仓库与文档见上方链接。许可证：插件 MIT，context-mode 为 Elastic License 2.0。
