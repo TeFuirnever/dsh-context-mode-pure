@@ -94,3 +94,10 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   render from `deepseek.png`), `how-it-works.png`, `context-saved.png`, `icon-512.png`.
   context-mode's own official figures are Elastic License 2.0; we link to upstream rather
   than rehosting them.
+- **Context-pain replies (traffic):** targeted, helpful replies on DSH discussions where
+  large tool output / frequent compaction is the reported pain, offering the plugin as a
+  community mitigation (labelled unofficial):
+  - [#13506 Context size issue](https://github.com/deepseek-ai/deepseek-harness/discussions/13506#discussioncomment-20363038)
+  - [#12798 压缩过于频繁](https://github.com/deepseek-ai/deepseek-harness/discussions/12798#discussioncomment-20363040)
+  Core-bug / compaction-feature threads (#13902, #14894) were deliberately left alone —
+  the plugin is not a fix for those, and pitching there would be off-topic.
