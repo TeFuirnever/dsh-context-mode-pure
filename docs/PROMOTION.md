@@ -113,3 +113,16 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   - *awesome-dsh-plugin*: the appropriate channel is **our own entry PR** (prepared on the
     fork branch, opens once the repo is ≥1 day old). Commenting on other people's
     submission PRs/issues to promote ours would be spam, so none were touched.
+- **Directory / market submissions:**
+  - *DSH Hub Workshop* (`omdsh-dev/dsh-hub-workshop`): submission issue
+    [#192](https://github.com/omdsh-dev/dsh-hub-workshop/issues/192) with an
+    `omdsh-workshop-submission/v2` manifest pinned to commit `21612a7c`; added the required
+    `package.json#dshWorkshop` (`omdsh-workshop-package/v1`, profile-bundle / harness-profile,
+    transactional, hot-reload) in that commit. Automation opens a pending-review PR.
+  - *dsh-plugin.org* (`dshplugin/dsh-plugin-hub`): submission issue
+    [#1115](https://github.com/dshplugin/dsh-plugin-hub/issues/1115); added the required
+    listing-authorization statement to both READMEs first.
+  - *Auto-discovery directories* (dshmarketplace.dev, deepseekplugin.org, dshplugin.market):
+    checked — none lists us yet. dshmarketplace.dev crawls public repos with the `dsh-plugin`
+    topic (we qualify); deepseekplugin.org / dshplugin.market need a one-time web-form /
+    repo-URL submit (no API), left for a manual pass.
