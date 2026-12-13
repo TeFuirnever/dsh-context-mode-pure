@@ -54,5 +54,16 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "dshWorkshop": {
+    "schema": "omdsh-workshop-package/v1",
+    "type": "plugin",
+    "integration": { "protocol": "harness-profile", "artifact": "cordis.patch.yml" },
+    "install": { "mode": "transactional", "adapter": "harness-profile", "failurePolicy": "generation-rollback", "touchesCurrentBeforeActivation": false },
+    "lifecycle": { "activation": "hot-reload", "dispose": "supported" },
+    "permissions": ["fs:read", "fs:write", "process:spawn"],
+    "compatibility": { "dshVersions": ["0.2.2", "0.3.0"] },
+    "testing": { "entry": "scripts/e2e.mjs", "arguments": {}, "failureTool": "node" },
+    "evidence": { "install": "scripts/e2e.mjs", "failureIsolation": "test/integration.test.js", "hotReload": null, "remove": null }
   }
 }
