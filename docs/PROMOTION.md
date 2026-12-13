@@ -101,3 +101,15 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   - [#12798 压缩过于频繁](https://github.com/deepseek-ai/deepseek-harness/discussions/12798#discussioncomment-20363040)
   Core-bug / compaction-feature threads (#13902, #14894) were deliberately left alone —
   the plugin is not a fix for those, and pitching there would be off-topic.
+- **Official-repo coverage:**
+  - *DeepSeek* (`deepseek-ai/deepseek-harness`): no open issues/PRs; pain lives in
+    Discussions → the two replies above. Threads whose root cause is tool-*schema*
+    overhead or a core compaction bug (#12071, #12760, #13902, #14894) are not mitigated
+    by this plugin and were left alone.
+  - *context-mode* (`mksglu/context-mode`): [#1490 DSH host support](https://github.com/mksglu/context-mode/issues/1490#issuecomment-7671720902)
+    — an update comment with the published npm/release links and the DSH-0.3.0
+    agent-scoped-dispatch / global-listener finding (a concrete "what a dsh adapter
+    needs" data point); plus our feature issue #1498. The repo accepts ideas, not PRs.
+  - *awesome-dsh-plugin*: the appropriate channel is **our own entry PR** (prepared on the
+    fork branch, opens once the repo is ≥1 day old). Commenting on other people's
+    submission PRs/issues to promote ours would be spam, so none were touched.
