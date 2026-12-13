@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-<p align="center"><img src="docs/assets/whale-girl-mascot.png" alt="dsh-context-mode-pure 鲸鱼娘吉祥物" width="830"></p>
+<p align="center"><img src="docs/assets/whale-girl-maid-portrait.png" alt="dsh-context-mode-pure 鲸鱼娘女仆吉祥物" width="420"></p>
 
 让过长的工具输出不进入对话，并且随时可以搜回来。
 

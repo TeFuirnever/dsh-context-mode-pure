@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-<p align="center"><img src="docs/assets/whale-girl-mascot.png" alt="dsh-context-mode-pure whale-girl mascot" width="830"></p>
+<p align="center"><img src="docs/assets/whale-girl-maid-portrait.png" alt="dsh-context-mode-pure whale-girl maid mascot" width="420"></p>
 
 Keeps large tool output out of your agent's conversation and makes it searchable.
 
