@@ -1,0 +1,18 @@
+name: Feature request
+description: An idea for the plugin or its DSH adapter layer.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or awkward today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would like instead. Note that context-mode itself runs unmodified; behaviour changes belong upstream or in the DSH adapter.
+    validations:
+      required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Show & tell / questions
+    url: https://github.com/deepseek-ai/deepseek-harness/discussions/15459
+    about: The plugin's showcase discussion in the DeepSeek Harness community.
+  - name: Security vulnerability
+    url: https://github.com/TeFuirnever/dsh-context-mode-pure/security/advisories/new
+    about: Report security issues privately.
+  - name: Upstream context-mode
+    url: https://github.com/mksglu/context-mode/issues
+    about: Bugs or ideas in context-mode itself belong upstream.
