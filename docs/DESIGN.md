@@ -205,3 +205,29 @@ The last row is a real difference on the desktop app. DeepSeek Harness's desktop
 process starts from its own install folder, so a default taken from the process's
 working directory is not the folder the user is working in, and work from every
 project would land in one index.
+
+## DSH 0.3.0 dispatches tool events through an agent scope
+
+On DeepSeek Harness 0.2.2 the plugin's `tools/pre-execute`, `tools/post-execute`
+and `agent/created` listeners received every call. On 0.3.0 they silently received
+nothing: the bundle activated, the MCP server answered, but the read gate never
+denied and large results were never replaced.
+
+The cause is in DSH, not context-mode. 0.3.0 emits these events through a carrier
+scoped to the calling agent:
+
+- `packages/core/tools/src/pipeline.ts` line 313–315 (`tools/pre-execute`) and
+  623–624 (`tools/post-execute`): `ctx.waterfall(scopeTarget(this.tools, exec.agent), …)`.
+- `agent/created` is dispatched the same way (`serial(entry.carrier, 'agent/created', …)`).
+
+cordis keeps a listener for such a dispatch only if it is global or its own ctx
+passes the carrier's filter (`vendor/cordis/src/events.ts` line 192:
+`hook.global || !filter || filter.call(thisArg, hook.ctx)`). A listener registered
+on this row's own ctx is neither, so it is filtered out.
+
+The fix is to register all three listeners with `{ global: true }`. That reaches
+every agent's calls on 0.3.0 and is harmless on 0.2.2, where the dispatch carries
+no filter. A unit test asserts each listener is global, so a future edit cannot
+quietly drop it. The integration tests call the gate and replacement directly and
+so did not catch this; only running the plugin inside DSH 0.3.0 reveals it, which
+is why the release check after a DSH upgrade must include a live large-output run.

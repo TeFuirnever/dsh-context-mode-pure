@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-mode-pure",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "context-mode for DeepSeek Harness: keeps large tool output out of the context window and searchable through ctx_search.",
   "license": "MIT",
   "type": "module",

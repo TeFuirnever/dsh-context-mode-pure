@@ -299,10 +299,15 @@ export function apply(ctx, config) {
     workingDirectory: ctx.get('workingDirectory'),
   }
   if (settings.sessionStart) {
-    ctx.on('agent/created', ({ agent, source, signal }) => { void injectStartNote(runtime, agent, source, signal) })
+    // global for the same reason as the tool waterfalls: agent/created is dispatched
+    // through a scoped carrier on DSH 0.3.0, so a non-global listener never sees it.
+    ctx.on('agent/created', ({ agent, source, signal }) => { void injectStartNote(runtime, agent, source, signal) }, { global: true })
   }
   if (settings.preToolUse) {
-    ctx.on('tools/pre-execute', async (exec, next) => (await gate(runtime, exec)) ?? next())
+    // global: DSH 0.3.0 dispatches these waterfalls through an agent-scoped carrier
+    // (scopeTarget(tools, exec.agent)); a non-global listener on this row's own ctx
+    // is filtered out and never sees the call. global reaches every agent's calls.
+    ctx.on('tools/pre-execute', async (exec, next) => (await gate(runtime, exec)) ?? next(), { global: true })
   }
-  ctx.on('tools/post-execute', (exec, result, next) => replaceResult(runtime, exec, result, next), { prepend: true })
+  ctx.on('tools/post-execute', (exec, result, next) => replaceResult(runtime, exec, result, next), { global: true, prepend: true })
 }

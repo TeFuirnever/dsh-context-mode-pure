@@ -182,8 +182,17 @@ test('apply publishes the upstream location, the store and the settings for the 
 
 test('apply registers the adapter, the gate and the session-start note', () => {
   const { handlers } = handlersFor()
-  assert.deepEqual(handlers.find(handler => handler.name === 'tools/post-execute').options, { prepend: true })
+  assert.deepEqual(handlers.find(handler => handler.name === 'tools/post-execute').options, { global: true, prepend: true })
   assert.deepEqual(handlers.map(handler => handler.name), ['agent/created', 'tools/pre-execute', 'tools/post-execute'])
+})
+
+test('every listener is global so DSH 0.3.0 agent-scoped dispatch still reaches it', () => {
+  // DSH 0.3.0 emits tools/pre-execute, tools/post-execute and agent/created through a
+  // scope carrier (scopeTarget(tools, exec.agent)); cordis keeps only hooks that are
+  // global or whose ctx passes the carrier's filter. A non-global listener on this
+  // row's own ctx is filtered out, so the gate and the replacement silently never run.
+  const { handlers } = handlersFor()
+  for (const handler of handlers) assert.equal(handler.options?.global, true, `${handler.name} must be global`)
 })
 
 test('each switch removes its own listener', () => {
