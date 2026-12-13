@@ -231,3 +231,37 @@ no filter. A unit test asserts each listener is global, so a future edit cannot
 quietly drop it. The integration tests call the gate and replacement directly and
 so did not catch this; only running the plugin inside DSH 0.3.0 reveals it, which
 is why the release check after a DSH upgrade must include a live large-output run.
+
+## Cross-platform coverage
+
+The plugin runtime is platform-neutral by construction: plain ESM JavaScript,
+`node:path` for every path, no OS branch, no hardcoded separator or drive letter;
+it spawns DeepSeek Harness's embedded Node (`process.execPath`) and maps both
+`pwsh` (Windows) and `bash` (Linux/macOS) tool names. The `context-mode` dependency
+has zero dependencies, no install scripts and no `os`/`cpu` restriction (pure JS
+plus Node's built-in sqlite), so it does not pin a platform either.
+
+Verified coverage:
+
+| Platform | Unit + integration | End-to-end / live |
+|---|---|---|
+| Windows | CI | CI + a live session |
+| Linux | CI | not run (hosted CI has no DSH) |
+| macOS | CI | not run (hosted CI has no DSH) |
+
+The CI matrix runs ubuntu, windows and macos. The end-to-end harness is not in CI
+because it needs an installed DeepSeek Harness; it is mac-aware (below) but has
+only been executed on Windows. Linux/macOS end-to-end and live checks still need
+DSH installed on those machines.
+
+Two packaging subtleties the harness handles:
+
+- **asar is opaque to plain Node.** `existsSync` on a path *inside* `app.asar` is
+  false under plain Node; only the Electron executable can read inside it. The
+  harness therefore stats the `app.asar` archive file itself and hands the inner
+  `bin.js` path to the Electron executable, which resolves it.
+- **macOS bundle layout.** Windows/Linux keep `resources/app.asar` beside the
+  executable; macOS keeps `Resources/app.asar` under `Contents/`, several levels
+  up when `DSH_NODE_EXECUTABLE` points at a helper binary. The harness walks up
+  until it finds either shape, and falls back to a PATH `npm` when no bundled
+  `npm-cli.js` sits beside the running Node.
