@@ -23,7 +23,7 @@ context-mode：它会启动 context-mode 的 MCP 服务，让模型获得 `ctx_*
 
 ## 环境要求
 
-需要 DeepSeek Harness 0.2.2，以及 context-mode 要求的 Node 24.15 或更高版本。
+本插件在 DeepSeek Harness 0.2.2 和 0.3.0 上测试过。它的清单接受 0.2.2 到 0.2.3 之前的版本，以及 0.3.0 到 0.4.0 之前的版本。Node 24.15 或更高版本是 context-mode 所要求的。
 你不需要预先安装 context-mode，也不需要在 PATH 上有 `node`：这个包会随插件一起
 安装，并运行在 DeepSeek Harness 自带的 Node 上。
 
