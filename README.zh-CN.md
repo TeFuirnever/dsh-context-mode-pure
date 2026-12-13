@@ -82,3 +82,5 @@ npm 上已经有一个名为 `dsh-context-mode` 的插件，出自另一位作�
 ## 许可证
 
 MIT。本插件依赖 [context-mode](https://github.com/mksglu/context-mode)，后者采用 Elastic License 2.0 许可证。
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.

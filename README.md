@@ -133,3 +133,5 @@ the two.
 
 MIT. This plugin depends on [context-mode](https://github.com/mksglu/context-mode),
 which is licensed under the Elastic License 2.0.
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
