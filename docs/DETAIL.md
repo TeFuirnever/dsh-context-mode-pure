@@ -80,6 +80,7 @@ neither one can break the other.
 | `sessionStart` | `true` | Tell the model about `ctx_resume` when a session starts. |
 | `preToolUse` | `true` | Refuse reads above context-mode's one-read limit. |
 | `userPromptSubmit` | `true` | Send the turn's text to context-mode, which records the prompt in its journal for `ctx_resume`. |
+| `compaction` | `true` | Tell context-mode when DSH finishes compacting, so it can offer the state it kept. |
 
 To change a setting, edit the same entry in `cordis.patch.yml`. Settings placed
 there are kept when the plugin is updated. Because the entry replaces the row's

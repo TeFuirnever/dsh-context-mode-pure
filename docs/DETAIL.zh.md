@@ -70,6 +70,7 @@ DeepSeek Harness 对一行的设置是整体替换，而不是合并。如果只
 | `sessionStart` | `true` | 会话开始时提示模型可以使用 `ctx_resume`。 |
 | `preToolUse` | `true` | 拒绝超过 context-mode 单次读取上限的读取。 |
 | `userPromptSubmit` | `true` | 把这一轮的文本发给 context-mode，由它把提示记进会话日志，供 `ctx_resume` 取回。 |
+| `compaction` | `true` | DSH 完成压缩时通知 context-mode，让它交出保留下来的状态。 |
 
 要修改设置，请在 `cordis.patch.yml` 中编辑同一条目。放在这里的设置在插件更新后
 仍然保留。由于这条目会整体替换该行的设置，请保留你仍然需要的每一项，包括

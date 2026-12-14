@@ -25,6 +25,11 @@ All notable changes to this plugin are documented here. The format follows
 - The prompt hook (`agent/pre-step` → `UserPromptSubmit`), so context-mode
   records the turn's prompt in its journal. New `userPromptSubmit` setting
   (default `true`).
+- The compaction hook. DSH announces a compaction as a session event and never
+  as a session start, so the plugin turns `compaction/end` into the SessionStart
+  with source `compact` that upstream expects; without it the state block, the
+  recall boundary and the lost bets stay unreachable. New `compaction` setting
+  (default `true`).
 
 ## [0.1.1]
 
