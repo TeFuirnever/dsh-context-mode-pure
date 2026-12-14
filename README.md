@@ -42,7 +42,8 @@ releases rather than keeping a copy of their code.
 Install the plugin in DeepSeek Harness, then tell it which folder you work in.
 
 1. In DeepSeek Harness, open **Plugins**, choose **Add plugin** and enter
-   `dsh-context-mode-pure`.
+   `dsh-context-mode-pure`. From a terminal, the same install is
+   `dsh plugin --profile web add dsh-context-mode-pure`.
 2. Open your profile's `cordis.patch.yml` and add this entry, with your folder in
    place of the example. Both lines under `config` are needed:
 

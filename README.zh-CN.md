@@ -28,7 +28,7 @@ Cut, 8292 B. Call mcp__context-mode__ctx_search({queries:["某个命令"], sourc
 
 在 DeepSeek Harness 中安装插件，然后告诉它你在哪个文件夹里工作。
 
-1. 在 DeepSeek Harness 中打开**插件**，选择**添加插件**，输入 `dsh-context-mode-pure`。
+1. 在 DeepSeek Harness 中打开**插件**，选择**添加插件**，输入 `dsh-context-mode-pure`。也可以在终端里运行 `dsh plugin --profile web add dsh-context-mode-pure`。
 2. 打开你的 profile 的 `cordis.patch.yml`，添加下面这一条，并把示例路径换成你的文件夹。`config` 下的两行都是必需的：
 
    ```yaml
