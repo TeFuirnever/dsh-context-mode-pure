@@ -241,3 +241,11 @@ test('integration: the prompt hook adds upstream context and leaves the turn alo
   const quiet = harness({ hookPath: standIn('process.stdin.on("data", () => {})\nprocess.stdin.on("end", () => {})\n') })
   assert.equal(await quiet.handlers['agent/pre-step']({ agent, messages: [message] }, async () => turn), turn)
 })
+
+test('integration: a prompt batch this code cannot read leaves the turn alone', { skip: !available }, async () => {
+  const { handlers, warnings } = harness()
+  const turn = { kind: 'enter', messages: [] }
+  // A throw here would reject the waterfall and end the turn, so it is contained.
+  assert.equal(await handlers['agent/pre-step']({ agent, messages: null }, async () => turn), turn)
+  assert.match(warnings.at(-1), /could not read the prompt, passing through/)
+})

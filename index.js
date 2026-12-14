@@ -27,7 +27,8 @@ const HOOK_TIMEOUT_MS = 10_000
 const STDERR_HEAD = 400
 const LOG_PREFIX = 'context-mode:'
 
-// Upstream reads only these fields; nothing else is invented.
+// Each codec sends the fields upstream reads for that tool; the payload builder
+// adds is_error, the one field a failed call needs beyond them.
 const shell = {
   hook: 'Bash',
   input: args => ({ command: args.command }),
@@ -300,19 +301,22 @@ const note = text => ({
   source: { kind: 'context-mode' },
 })
 
-async function injectStartNote(runtime, agent, source, signal) {
-  const reply = await runHook(runtime, buildStartPayload(agent, source, runtime.projectRoot), signal)
+/** The context a hook run offers, or undefined when it offers none. */
+async function contextFrom(runtime, payload, signal) {
+  const reply = await runHook(runtime, payload, signal)
   const text = reply?.hookSpecificOutput?.additionalContext
-  if (typeof text !== 'string' || text === '') return
-  agent.inject(note(text))
+  return typeof text === 'string' && text !== '' ? note(text) : undefined
+}
+
+async function injectStartNote(runtime, agent, source, signal) {
+  const context = await contextFrom(runtime, buildStartPayload(agent, source, runtime.projectRoot), signal)
+  if (context !== undefined) agent.inject(context)
 }
 
 async function promptContext(runtime, agent, messages, signal) {
-  const prompt = messages.flatMap(message => message.content ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n')
-  if (prompt === '') return undefined
-  const reply = await runHook(runtime, buildPromptPayload(agent, prompt, runtime.projectRoot), signal)
-  const text = reply?.hookSpecificOutput?.additionalContext
-  return typeof text === 'string' && text !== '' ? note(text) : undefined
+  const text = messages.flatMap(message => message.content ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n')
+  if (text === '') return undefined
+  return contextFrom(runtime, buildPromptPayload(agent, text, runtime.projectRoot), signal)
 }
 
 export function apply(ctx, config) {
@@ -352,7 +356,12 @@ export function apply(ctx, config) {
     // global for the same reason as the tool waterfalls: agent/pre-step travels
     // through the same agent-scoped carrier.
     ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
-      const context = await promptContext(runtime, agent, messages, signal)
+      let context
+      try { context = await promptContext(runtime, agent, messages, signal) }
+      catch (error) {
+        // Same rule as the tool waterfalls: the hook is an optimization, the turn is not.
+        runtime.logger.warn(`${LOG_PREFIX} could not read the prompt, passing through: ${String(error)}`)
+      }
       // A deny from upstream is deliberately not honoured: this plugin stores and
       // retrieves context, it does not decide what the user may ask.
       const downstream = await next()
