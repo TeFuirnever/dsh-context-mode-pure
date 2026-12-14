@@ -88,8 +88,14 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   https://github.com/mksglu/context-mode/issues/1498 (with images). Asks to document /
   support the DSH integration.
 - **awesome-dsh-plugin** — curated list. Entry + icon prepared on the fork branch
-  `add-dsh-context-mode-pure`; the list requires the plugin repo to be ≥1 day old, so the
-  PR opens once that bar is met.
+  `add-dsh-context-mode-pure`, synced with upstream main on 2026-12-14 (the only diff is
+  our entry file). The age bar is a **strict 24h** from repo creation, enforced by CI
+  (`scripts/check-submission.mjs`, `MIN_AGE_DAYS = 1`, measured at gate run time — not
+  calendar days): repo created 2026-12-13T02:12:09Z, eligible 2026-12-14 10:12:09 +08:00.
+  PR title `Add TeFuirnever/dsh-context-mode-pure`; body per the upstream template drafted
+  locally at `.promotion/awesome-pr-body.md` (untracked). The user triggers the submission
+  after the bar. Pre-checks passed: `session` category valid, entry shape matches current
+  entries, icon + `screenshots.json` present, npmmirror `latest = 0.1.1`.
 - Visuals: `docs/assets/whale-girl-maid-portrait.png` (canonical mascot, Krea2 IP-reference
   render from `deepseek.png`), `how-it-works.png`, `context-saved.png`, `icon-512.png`.
   context-mode's own official figures are Elastic License 2.0; we link to upstream rather
