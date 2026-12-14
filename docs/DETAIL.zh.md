@@ -81,6 +81,11 @@ DeepSeek Harness 对一行的设置是整体替换，而不是合并。如果只
 context-mode 出错不会妨碍你的工作。如果它的 hook 无法运行、超时或返回无法解析的
 内容，工具结果会原样通过，并出现一条以 `context-mode:` 开头的警告，说明原因。
 
+即使会话很长，`ctx_resume` 也可能返回空。hook 把会话日志写在你的 DSH session id 下，
+而 `ctx_resume` 读的是 MCP server 自己的 session，DeepSeek Harness 目前还没有把 session id
+传给 MCP server。提示和工具调用确实被记录了（`ctx_stats` 能数到），只是恢复时看不到。
+`ctx_search` 不受影响：它查的是索引，不是会话日志。
+
 ## 许可证
 
 MIT。本插件依赖 [context-mode](https://github.com/mksglu/context-mode)，后者采用

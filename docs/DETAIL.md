@@ -92,6 +92,12 @@ The plugin never blocks your work because context-mode failed. If its hook canno
 run, times out or returns something unreadable, the tool result is passed through
 unchanged and a warning that starts with `context-mode:` names the cause.
 
+`ctx_resume` may come back empty even after a long session. The hook writes its
+journal rows under your DSH session id, while `ctx_resume` reads the MCP server's
+own session, and DeepSeek Harness does not yet pass its session id to MCP servers.
+The prompts and tool calls are recorded — `ctx_stats` counts them — but a resume
+cannot see them. `ctx_search` is unaffected: it searches the index, not the journal.
+
 ## License
 
 MIT. This plugin depends on [context-mode](https://github.com/mksglu/context-mode),
