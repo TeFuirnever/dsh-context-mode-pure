@@ -249,3 +249,32 @@ test('integration: a prompt batch this code cannot read leaves the turn alone', 
   assert.equal(await handlers['agent/pre-step']({ agent, messages: null }, async () => turn), turn)
   assert.match(warnings.at(-1), /could not read the prompt, passing through/)
 })
+
+test('integration: a compaction end becomes a compact session start', { skip: !available }, async () => {
+  const { handlers } = harness({ hookPath: standIn(`
+    process.stdin.on('data', () => {})
+    process.stdin.on('end', () => {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: 'after compaction' } }))
+    })
+  `) })
+  const injected = []
+  const session = { header: { id: 'it-compact' } }
+  const live = { session, inject: message => injected.push(message) }
+  const settled = async count => {
+    for (let i = 0; i < 100 && injected.length < count; i++) await new Promise(resolve => setTimeout(resolve, 20))
+  }
+  await handlers['agent/created']({ agent: live, source: 'startup' })
+  assert.equal(injected.length, 1)
+
+  // DSH announces a compaction as a session event, never as a session start.
+  handlers['session/event'](session, { type: 'compaction/end' })
+  await settled(2)
+  assert.equal(injected.length, 2)
+  assert.equal(injected[1].content[0].text, 'after compaction')
+
+  // Any other session event, and a session whose agent is gone, are left alone.
+  handlers['session/event'](session, { type: 'compaction/start' })
+  handlers['session/event']({ header: { id: 'not-ours' } }, { type: 'compaction/end' })
+  await new Promise(resolve => setTimeout(resolve, 200))
+  assert.equal(injected.length, 2)
+})

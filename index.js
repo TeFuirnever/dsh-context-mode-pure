@@ -114,8 +114,12 @@ export function normalizeConfig(config = {}) {
   if (typeof storageDir !== 'string' || !isAbsolute(storageDir)) {
     throw new TypeError(`${LOG_PREFIX} storageDir must be an absolute path, got ${JSON.stringify(storageDir)}`)
   }
-  const flags = { sessionStart: config.sessionStart ?? true, preToolUse: config.preToolUse ?? true }
-  flags.userPromptSubmit = config.userPromptSubmit ?? true
+  const flags = {
+    sessionStart: config.sessionStart ?? true,
+    preToolUse: config.preToolUse ?? true,
+    userPromptSubmit: config.userPromptSubmit ?? true,
+    compaction: config.compaction ?? true,
+  }
   for (const [key, value] of Object.entries(flags)) {
     if (typeof value !== 'boolean') throw new TypeError(`${LOG_PREFIX} ${key} must be a boolean`)
   }
@@ -335,6 +339,9 @@ export function apply(ctx, config) {
     fs: ctx.get('fs'),
     workingDirectory: ctx.get('workingDirectory'),
   }
+  // A compaction event carries the session, not the agent that will read the
+  // answer, so the two are paired by session id while the agent is alive.
+  const agents = new Map()
   if (settings.sessionStart) {
     // global for the same reason as the tool waterfalls: agent/created is dispatched
     // through a scoped carrier on DSH 0.3.0, so a non-global listener never sees it.
@@ -342,9 +349,23 @@ export function apply(ctx, config) {
     // the listener settles, so a note sent in the background can arrive after the
     // first turn has already claimed its batch.
     ctx.on('agent/created', async ({ agent, source, signal }) => {
+      agents.set(agent.session.header.id, agent)
       try { await injectStartNote(runtime, agent, source, signal) }
       catch (error) { runtime.logger.warn(`${LOG_PREFIX} session start note failed: ${String(error)}`) }
     }, { global: true })
+    ctx.on('agent/disposed', ({ agent }) => { agents.delete(agent.session.header.id) }, { global: true })
+    if (settings.compaction) {
+      // DSH never announces a compaction as a session start, and upstream delivers
+      // its aftermath that way: the state block, the recall boundary and the lost
+      // bets all hang off SessionStart with source "compact".
+      ctx.on('session/event', (session, event) => {
+        if (event.type !== 'compaction/end') return
+        const agent = agents.get(session.header.id)
+        if (agent === undefined) return
+        void injectStartNote(runtime, agent, 'compact', undefined)
+          .catch(error => runtime.logger.warn(`${LOG_PREFIX} compaction note failed: ${String(error)}`))
+      }, { global: true })
+    }
   }
   if (settings.preToolUse) {
     // global: DSH 0.3.0 dispatches these waterfalls through an agent-scoped carrier
