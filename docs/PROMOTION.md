@@ -95,7 +95,8 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   PR title `Add TeFuirnever/dsh-context-mode-pure`; body per the upstream template drafted
   locally at `.promotion/awesome-pr-body.md` (untracked). **PR opened 2026-12-14 10:51
   +08:00, after the bar: [#22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885)**
-  — one file, cross-repository from the fork branch. Pre-checks passed: `session` category
+  — one file, cross-repository from the fork branch; CI gate passed 2026-12-14 11:38
+  +08:00 (merge state CLEAN), awaiting maintainer review. Pre-checks passed: `session` category
   valid, entry shape matches current entries, icon + `screenshots.json` present,
   npmmirror `latest = 0.1.1`.
 - Visuals: `docs/assets/whale-girl-maid-portrait.png` (canonical mascot, Krea2 IP-reference
