@@ -20,6 +20,8 @@ All notable changes to this plugin are documented here. The format follows
   the replacement still runs.
 - A throw inside the prompt listener rejected the whole waterfall and ended the
   turn; it is contained the same way the tool waterfalls are.
+- An upstream `ask` decision on a tool call was dropped; it now reaches DSH,
+  which asks the user.
 
 ### Added
 - The prompt hook (`agent/pre-step` → `UserPromptSubmit`), so context-mode
@@ -30,6 +32,9 @@ All notable changes to this plugin are documented here. The format follows
   with source `compact` that upstream expects; without it the state block, the
   recall boundary and the lost bets stay unreachable. New `compaction` setting
   (default `true`).
+- Injected context is framed in `<system-reminder>` the way every other DSH
+  injector frames its own, so the model reads it as host context rather than as
+  something the user asked for.
 
 ## [0.1.1]
 
