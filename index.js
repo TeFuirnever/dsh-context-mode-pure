@@ -114,6 +114,7 @@ export function normalizeConfig(config = {}) {
     throw new TypeError(`${LOG_PREFIX} storageDir must be an absolute path, got ${JSON.stringify(storageDir)}`)
   }
   const flags = { sessionStart: config.sessionStart ?? true, preToolUse: config.preToolUse ?? true }
+  flags.userPromptSubmit = config.userPromptSubmit ?? true
   for (const [key, value] of Object.entries(flags)) {
     if (typeof value !== 'boolean') throw new TypeError(`${LOG_PREFIX} ${key} must be a boolean`)
   }
@@ -180,6 +181,10 @@ export function buildPrePayload(exec, projectRoot, args) {
 
 export function buildStartPayload(agent, source, projectRoot) {
   return envelope(agent, projectRoot, 'SessionStart', { source })
+}
+
+export function buildPromptPayload(agent, prompt, projectRoot) {
+  return envelope(agent, projectRoot, 'UserPromptSubmit', { prompt })
 }
 
 /**
@@ -287,16 +292,27 @@ async function replaceResult(runtime, exec, result, next) {
   }
 }
 
+/** One context message, in the shape DSH's own hook bridge injects. */
+const note = text => ({
+  id: randomUUID(),
+  role: 'user',
+  content: [{ type: 'text', text: rewriteToolNames(text) }],
+  source: { kind: 'context-mode' },
+})
+
 async function injectStartNote(runtime, agent, source, signal) {
   const reply = await runHook(runtime, buildStartPayload(agent, source, runtime.projectRoot), signal)
   const text = reply?.hookSpecificOutput?.additionalContext
   if (typeof text !== 'string' || text === '') return
-  agent.inject({
-    id: randomUUID(),
-    role: 'user',
-    content: [{ type: 'text', text: rewriteToolNames(text) }],
-    source: { kind: 'context-mode' },
-  })
+  agent.inject(note(text))
+}
+
+async function promptContext(runtime, agent, messages, signal) {
+  const prompt = messages.flatMap(message => message.content ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n')
+  if (prompt === '') return undefined
+  const reply = await runHook(runtime, buildPromptPayload(agent, prompt, runtime.projectRoot), signal)
+  const text = reply?.hookSpecificOutput?.additionalContext
+  return typeof text === 'string' && text !== '' ? note(text) : undefined
 }
 
 export function apply(ctx, config) {
@@ -331,6 +347,18 @@ export function apply(ctx, config) {
     // (scopeTarget(tools, exec.agent)); a non-global listener on this row's own ctx
     // is filtered out and never sees the call. global reaches every agent's calls.
     ctx.on('tools/pre-execute', async (exec, next) => (await gate(runtime, exec)) ?? next(), { global: true })
+  }
+  if (settings.userPromptSubmit) {
+    // global for the same reason as the tool waterfalls: agent/pre-step travels
+    // through the same agent-scoped carrier.
+    ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
+      const context = await promptContext(runtime, agent, messages, signal)
+      // A deny from upstream is deliberately not honoured: this plugin stores and
+      // retrieves context, it does not decide what the user may ask.
+      const downstream = await next()
+      if (context === undefined || downstream.kind !== 'enter') return downstream
+      return { ...downstream, messages: [...downstream.messages, context] }
+    }, { global: true })
   }
   ctx.on('tools/post-execute', (exec, result, next) => replaceResult(runtime, exec, result, next), { global: true, prepend: true })
 }

@@ -217,3 +217,27 @@ test('integration: the session-start listener is awaited and contains a failing 
   assert.match(warnings.at(-1), /session start note failed/)
   assert.match(warnings.at(-1), /inject refused/)
 })
+
+test('integration: the prompt hook adds upstream context and leaves the turn alone', { skip: !available }, async () => {
+  const { handlers, warnings } = harness({ hookPath: standIn(`
+    process.stdin.on('data', () => {})
+    process.stdin.on('end', () => {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: 'recalled' } }))
+    })
+  `) })
+  const message = { content: [{ type: 'text', text: 'what changed?' }] }
+  const turn = { kind: 'enter', messages: [message] }
+  const decision = await handlers['agent/pre-step']({ agent, messages: [message] }, async () => turn)
+  assert.equal(decision.messages.length, 2)
+  assert.equal(decision.messages[0], message)
+  assert.equal(decision.messages[1].content[0].text, 'recalled')
+  assert.deepEqual(warnings, [])
+
+  // A turn the loop rejected is not ours to decorate.
+  const rejected = { kind: 'reject' }
+  assert.equal(await handlers['agent/pre-step']({ agent, messages: [message] }, async () => rejected), rejected)
+
+  // Nothing from upstream means the turn is handed on untouched.
+  const quiet = harness({ hookPath: standIn('process.stdin.on("data", () => {})\nprocess.stdin.on("end", () => {})\n') })
+  assert.equal(await quiet.handlers['agent/pre-step']({ agent, messages: [message] }, async () => turn), turn)
+})

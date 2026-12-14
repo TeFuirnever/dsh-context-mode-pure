@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
-  apply, buildPostPayload, buildPrePayload, buildStartPayload, codecFor, locateUpstream, normalizeConfig,
+  apply, buildPostPayload, buildPrePayload, buildPromptPayload, buildStartPayload, codecFor, locateUpstream, normalizeConfig,
   ownTextIndices, replacedDecision, resolveArgs, rewriteToolNames,
 } from '../index.js'
 
@@ -29,8 +29,8 @@ function handlersFor(config = {}, services = {}) {
 
 test('normalizeConfig requires an absolute projectRoot and storageDir and validates the switches', () => {
   const full = { projectRoot, storageDir }
-  assert.deepEqual(normalizeConfig(full), { projectRoot, storageDir, hookPath: undefined, sessionStart: true, preToolUse: true })
-  assert.deepEqual(normalizeConfig({ ...full, sessionStart: false, preToolUse: false }), { projectRoot, storageDir, hookPath: undefined, sessionStart: false, preToolUse: false })
+  assert.deepEqual(normalizeConfig(full), { projectRoot, storageDir, hookPath: undefined, sessionStart: true, preToolUse: true, userPromptSubmit: true })
+  assert.deepEqual(normalizeConfig({ ...full, sessionStart: false, preToolUse: false, userPromptSubmit: false }), { projectRoot, storageDir, hookPath: undefined, sessionStart: false, preToolUse: false, userPromptSubmit: false })
   // A stand-in hook is only what tests pass; there is no file validation so a bad path surfaces as a hook error.
   assert.equal(normalizeConfig({ ...full, hookPath: resolve('/stand-in.mjs') }).hookPath, resolve('/stand-in.mjs'))
   // Required on purpose: upstream keeps one index per directory and DSH only learns a
@@ -44,6 +44,7 @@ test('normalizeConfig requires an absolute projectRoot and storageDir and valida
   assert.throws(() => normalizeConfig({ ...full, storageDir: 'data' }), /storageDir must be an absolute path/)
   assert.throws(() => normalizeConfig({ ...full, sessionStart: 'yes' }), /sessionStart must be a boolean/)
   assert.throws(() => normalizeConfig({ ...full, preToolUse: 'yes' }), /preToolUse must be a boolean/)
+  assert.throws(() => normalizeConfig({ ...full, userPromptSubmit: 'yes' }), /userPromptSubmit must be a boolean/)
 })
 
 test('locateUpstream finds the dependency this package installed', () => {
@@ -114,6 +115,11 @@ test('buildStartPayload asks the hook about the session that just began', () => 
   assert.deepEqual(buildStartPayload(agent, 'startup', projectRoot), {
     session_id: 's1', cwd: projectRoot, hook_event_name: 'SessionStart', source: 'startup',
   })
+})
+
+test('a prompt payload carries the text the user sent', () => {
+  const payload = buildPromptPayload(agent, 'what changed?', projectRoot)
+  assert.deepEqual(payload, { session_id: 's1', cwd: projectRoot, hook_event_name: 'UserPromptSubmit', prompt: 'what changed?' })
 })
 
 test('rewriteToolNames points every hook tool name at DSH', () => {
@@ -192,7 +198,7 @@ test('apply publishes the upstream location, the store and the settings for the 
 test('apply registers the adapter, the gate and the session-start note', () => {
   const { handlers } = handlersFor()
   assert.deepEqual(handlers.find(handler => handler.name === 'tools/post-execute').options, { global: true, prepend: true })
-  assert.deepEqual(handlers.map(handler => handler.name), ['agent/created', 'tools/pre-execute', 'tools/post-execute'])
+  assert.deepEqual(handlers.map(handler => handler.name), ['agent/created', 'tools/pre-execute', 'agent/pre-step', 'tools/post-execute'])
 })
 
 test('every listener is global so DSH 0.3.0 agent-scoped dispatch still reaches it', () => {
@@ -205,6 +211,7 @@ test('every listener is global so DSH 0.3.0 agent-scoped dispatch still reaches 
 })
 
 test('each switch removes its own listener', () => {
-  assert.deepEqual(handlersFor({ preToolUse: false }).handlers.map(handler => handler.name), ['agent/created', 'tools/post-execute'])
-  assert.deepEqual(handlersFor({ sessionStart: false }).handlers.map(handler => handler.name), ['tools/pre-execute', 'tools/post-execute'])
+  assert.deepEqual(handlersFor({ preToolUse: false }).handlers.map(handler => handler.name), ['agent/created', 'agent/pre-step', 'tools/post-execute'])
+  assert.deepEqual(handlersFor({ sessionStart: false }).handlers.map(handler => handler.name), ['tools/pre-execute', 'agent/pre-step', 'tools/post-execute'])
+  assert.deepEqual(handlersFor({ userPromptSubmit: false }).handlers.map(handler => handler.name), ['agent/created', 'tools/pre-execute', 'tools/post-execute'])
 })
