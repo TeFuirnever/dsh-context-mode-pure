@@ -104,8 +104,9 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   +08:00, after the bar: [#22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885)**
   — one file, cross-repository from the fork branch; CI gate passed 2026-12-14 11:38
   +08:00 (merge state CLEAN), awaiting maintainer review. Pre-checks passed: `session` category
-  valid, entry shape matches current entries, icon + `screenshots.json` present,
-  npmmirror `latest = 0.1.1`.
+  valid, entry shape matches current entries, icon + `screenshots.json` present. **PR body
+  updated for 0.2.0 on 2026-12-14 20:57** (npm latest, 40 tests, verified on 0.3.0-rc.2);
+  the entry file itself carries no version, so it needed no change.
 - Visuals: `docs/assets/whale-girl-maid-portrait.png` (canonical mascot, Krea2 IP-reference
   render from `deepseek.png`), `how-it-works.png`, `context-saved.png`, `icon-512.png`.
   context-mode's own official figures are Elastic License 2.0; we link to upstream rather
@@ -136,12 +137,15 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
     `omdsh-workshop-submission/v2` manifest pinned to commit `21612a7c`; added the required
     `package.json#dshWorkshop` (`omdsh-workshop-package/v1`, profile-bundle / harness-profile,
     transactional, hot-reload) in that commit. Automation opens a pending-review PR.
+    **0.2.0 noted on the issue 2026-12-14 20:57** (it supersedes the 0.1.1 the manifest was
+    filed against; row shape, `dshWorkshop` facts and install path unchanged).
   - *dsh-plugin.org* (`dshplugin/dsh-plugin-hub`): submission issue
     [#1115](https://github.com/dshplugin/dsh-plugin-hub/issues/1115); added the required
     listing-authorization statement to both READMEs first. **Accepted and closed by
     maintainer yacuo on 2026-12-14**: listing requirements met, npm 0.1.1 noted; the
     site listing is pending their daily sync. Their suggestion (an explicit CLI install
-    command in the README) was implemented in commit `65aed7c`.
+    command in the README) was implemented in commit `65aed7c`. **0.2.0 noted on the issue
+    2026-12-14 20:57**; nothing about the listing itself changes.
   - *Auto-discovery directories*: dshmarketplace.dev crawls the `dsh-plugin` topic (its
     last sync 2026-12-10 predates this repo, so the next sync should pick it up);
     dshplugin.market re-checks topic repos in batches (not indexed yet);
