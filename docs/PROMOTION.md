@@ -83,6 +83,13 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
 - **DeepSeek Harness official** — Show Your Plugins discussion:
   https://github.com/deepseek-ai/deepseek-harness/discussions/15459 (this post, with the
   mascot + the two explainer diagrams).
+- **DeepSeek Harness official** — Ideas discussion
+  [#15619](https://github.com/deepseek-ai/deepseek-harness/discussions/15619): the
+  mcp-client sends no `_meta.sessionId`, so a session-scoped MCP server falls back to a
+  process-level session and `ctx_resume` cannot read the rows a plugin hook recorded.
+  The repository has **issues disabled** (HTTP 410), so this went to Discussions.
+  Measured on 0.3.0-rc.2: 4 prompt rows and ~1,500 tool rows under DSH session ids,
+  `ctx_resume` empty.
 - **context-mode official** — feature request issue (the repo does **not** accept pull
   requests; its feature template says "File the idea; the owner implements it"):
   https://github.com/mksglu/context-mode/issues/1498 (with images). Asks to document /
