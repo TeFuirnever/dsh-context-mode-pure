@@ -23,6 +23,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "CHANGELOG.md",
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "docs/DESIGN.md"
