@@ -69,6 +69,7 @@ DeepSeek Harness 对一行的设置是整体替换，而不是合并。如果只
 | `storageDir` | `dshHomePath('context-mode')` | 索引的保存位置。保持默认即可。 |
 | `sessionStart` | `true` | 会话开始时提示模型可以使用 `ctx_resume`。 |
 | `preToolUse` | `true` | 拒绝超过 context-mode 单次读取上限的读取。 |
+| `userPromptSubmit` | `true` | 把每条提示记进 context-mode 的会话日志，让 `ctx_resume` 能把它取回来。 |
 
 要修改设置，请在 `cordis.patch.yml` 中编辑同一条目。放在这里的设置在插件更新后
 仍然保留。由于这条目会整体替换该行的设置，请保留你仍然需要的每一项，包括
