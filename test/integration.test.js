@@ -210,7 +210,8 @@ test('integration: the session-start listener is awaited and contains a failing 
   assert.ok(pending instanceof Promise)
   await pending
   assert.equal(injected.length, 1)
-  assert.equal(injected[0].content[0].text, 'start note')
+  // Framed like every other DSH injector frames its context, not as a user request.
+  assert.equal(injected[0].content[0].text, '<system-reminder>\nstart note\n</system-reminder>')
   assert.deepEqual(warnings, [])
 
   await listener({ agent: { session: { header: { id: 'it-start-2' } }, inject: () => { throw new Error('inject refused') } }, source: 'startup' })
@@ -230,7 +231,7 @@ test('integration: the prompt hook adds upstream context and leaves the turn alo
   const decision = await handlers['agent/pre-step']({ agent, messages: [message] }, async () => turn)
   assert.equal(decision.messages.length, 2)
   assert.equal(decision.messages[0], message)
-  assert.equal(decision.messages[1].content[0].text, 'recalled')
+  assert.equal(decision.messages[1].content[0].text, '<system-reminder>\nrecalled\n</system-reminder>')
   assert.deepEqual(warnings, [])
 
   // A turn the loop rejected is not ours to decorate.
@@ -270,11 +271,27 @@ test('integration: a compaction end becomes a compact session start', { skip: !a
   handlers['session/event'](session, { type: 'compaction/end' })
   await settled(2)
   assert.equal(injected.length, 2)
-  assert.equal(injected[1].content[0].text, 'after compaction')
+  assert.equal(injected[1].content[0].text, '<system-reminder>\nafter compaction\n</system-reminder>')
 
   // Any other session event, and a session whose agent is gone, are left alone.
   handlers['session/event'](session, { type: 'compaction/start' })
   handlers['session/event']({ header: { id: 'not-ours' } }, { type: 'compaction/end' })
   await new Promise(resolve => setTimeout(resolve, 200))
   assert.equal(injected.length, 2)
+})
+
+test('integration: an ask decision reaches DSH with its reason', { skip: !available }, async () => {
+  const { handlers } = harness({ hookPath: standIn(`
+    process.stdin.on('data', () => {})
+    process.stdin.on('end', () => {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+        hookEventName: 'PreToolUse', permissionDecision: 'ask',
+        permissionDecisionReason: 'run mcp__plugin_context-mode_context-mode__ctx_search first',
+      } }))
+    })
+  `) })
+  const allow = { kind: 'allow' }
+  const decision = await handlers['tools/pre-execute'](bash('it-ask'), async () => allow)
+  assert.notEqual(decision, allow)
+  assert.deepEqual(decision, { kind: 'ask', reason: 'run mcp__context-mode__ctx_search first' })
 })

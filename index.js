@@ -270,8 +270,9 @@ async function gate(runtime, exec) {
   if (!judged(exec)) return undefined
   const reply = await runHook(runtime, buildPrePayload(exec, runtime.projectRoot, await resolveArgs(runtime, exec)), exec.signal)
   const output = reply?.hookSpecificOutput
-  if (output?.permissionDecision !== 'deny' || typeof output.permissionDecisionReason !== 'string') return undefined
-  return { kind: 'deny', reason: rewriteToolNames(output.permissionDecisionReason) }
+  const decision = output?.permissionDecision
+  if ((decision !== 'deny' && decision !== 'ask') || typeof output.permissionDecisionReason !== 'string') return undefined
+  return { kind: decision, reason: rewriteToolNames(output.permissionDecisionReason) }
 }
 
 async function replaceResult(runtime, exec, result, next) {
@@ -301,7 +302,9 @@ async function replaceResult(runtime, exec, result, next) {
 const note = text => ({
   id: randomUUID(),
   role: 'user',
-  content: [{ type: 'text', text: rewriteToolNames(text) }],
+  // Framed the way every other DSH injector frames its own context, so the model
+  // reads it as host context rather than as something the user asked for.
+  content: [{ type: 'text', text: `<system-reminder>\n${rewriteToolNames(text)}\n</system-reminder>` }],
   source: { kind: 'context-mode' },
 })
 
