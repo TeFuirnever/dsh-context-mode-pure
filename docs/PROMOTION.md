@@ -131,8 +131,48 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
     transactional, hot-reload) in that commit. Automation opens a pending-review PR.
   - *dsh-plugin.org* (`dshplugin/dsh-plugin-hub`): submission issue
     [#1115](https://github.com/dshplugin/dsh-plugin-hub/issues/1115); added the required
-    listing-authorization statement to both READMEs first.
-  - *Auto-discovery directories* (dshmarketplace.dev, deepseekplugin.org, dshplugin.market):
-    checked — none lists us yet. dshmarketplace.dev crawls public repos with the `dsh-plugin`
-    topic (we qualify); deepseekplugin.org / dshplugin.market need a one-time web-form /
-    repo-URL submit (no API), left for a manual pass.
+    listing-authorization statement to both READMEs first. **Accepted and closed by
+    maintainer yacuo on 2026-12-14**: listing requirements met, npm 0.1.1 noted; the
+    site listing is pending their daily sync. Their suggestion (an explicit CLI install
+    command in the README) was implemented in commit `65aed7c`.
+  - *Auto-discovery directories*: dshmarketplace.dev crawls the `dsh-plugin` topic (its
+    last sync 2026-12-10 predates this repo, so the next sync should pick it up);
+    dshplugin.market re-checks topic repos in batches (not indexed yet);
+    **deepseekplugin.org: submitted 2026-12-14 through its public instant-listing
+    endpoint (`POST /api/submissions`) and published immediately** —
+    [detail page](https://deepseekplugin.org/plugins/submitted?slug=tefuirnever-2f-dsh-2d-context-2d-mode-2d-pure).
+
+## Channel audit (2026-12-14)
+
+Live status of every placed channel:
+
+| Channel | State | Engagement |
+| --- | --- | --- |
+| DSH showcase [#15459](https://github.com/deepseek-ai/deepseek-harness/discussions/15459) | live | 0 comments, 0 reactions |
+| DSH pain reply [#13506](https://github.com/deepseek-ai/deepseek-harness/discussions/13506#discussioncomment-20363038) | live | 0 replies |
+| DSH pain reply [#12798](https://github.com/deepseek-ai/deepseek-harness/discussions/12798#discussioncomment-20363040) | live | 0 replies |
+| context-mode [#1498](https://github.com/mksglu/context-mode/issues/1498) | open | bot intake only; clarification posted; awaiting maintainer |
+| context-mode [#1490](https://github.com/mksglu/context-mode/issues/1490) | open | bot intake only; two follow-ups posted; awaiting maintainer |
+| awesome-list [PR #22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885) | OPEN, CI green, merge state CLEAN | awaiting maintainer review |
+| DSH Hub Workshop [#192](https://github.com/omdsh-dev/dsh-hub-workshop/issues/192) | open | no automation PR yet |
+| dsh-plugin.org [#1115](https://github.com/dshplugin/dsh-plugin-hub/issues/1115) | closed, accepted | site listing pending daily sync |
+| deepseekplugin.org | **published** (instant submit) | detail page live |
+| dshmarketplace.dev | not listed yet | auto-crawl pending (last sync 12-10) |
+| dshplugin.market | not indexed yet | batch crawl pending |
+
+Traffic signals: npm download stats not available yet (package too new, downloads API
+404); GitHub 1 star, 0 forks, 0 views/clones in the traffic window — no measurable
+organic traffic yet, which is expected one day after the first posts.
+
+Competitor note: `Domush/dsh-plugin-context-mode` (created 2026-11-09, last push
+2026-11-12, 5 stars, no npm package) does the same job with a native reimplementation
+and writes the shared `~/.context-mode` index. It is listed on dshmarketplace.dev but
+**not** in the awesome-list, so PR #22885 does not collide with an existing entry. Our
+differentiators stand: the published package runs unmodified, separate index, npm
+prebuilt install, 30 tests + 16 e2e checks, three-platform CI.
+
+New channel discovered: dshmarketplace.dev's "Community-verified" section lists plugins
+whose authors posted them on LINUX DO (the thread is linked from the listing). Needs a
+LINUX DO account — candidate for the next promotion pass, together with the other
+account-gated channels (dshfind / dshx.dev forums, context-mode Discord,
+WeChat/XHS/B站/掘金/V2EX).
