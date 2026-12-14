@@ -167,3 +167,44 @@ test('integration: an unparseable reply fails open and says so', { skip: !availa
   assert.equal(await handlers['tools/post-execute'](bash('it-garbage'), textResult(bigText), async () => original), original)
   assert.match(warnings.at(-1), /unparseable/)
 })
+
+test('integration: a hook failure reported on stderr with exit 0 is not silent', { skip: !available }, async () => {
+  const { handlers, warnings } = harness({ hookPath: standIn('process.stderr.write("hooks: decode failed: missing tool_name\\n")\n') })
+  const original = { kind: 'accept' }
+  // Upstream answers a failed stage with exit 0 and an empty reply, which reads
+  // exactly like "no decision" unless the stderr line is surfaced.
+  assert.equal(await handlers['tools/post-execute'](bash('it-silent'), textResult(bigText), async () => original), original)
+  assert.match(warnings.at(-1), /hook reported a failure, passing through/)
+  assert.match(warnings.at(-1), /decode failed/)
+})
+
+test('integration: a result shape this code does not know passes through with a warning', { skip: !available }, async () => {
+  const { handlers, warnings } = harness()
+  const original = { kind: 'accept' }
+  const decision = await handlers['tools/post-execute'](bash('it-shape'), { isError: false, content: 'not an array' }, async () => original)
+  assert.equal(decision, original)
+  assert.match(warnings.at(-1), /could not replace the result of pwsh/)
+})
+
+test('integration: the session-start listener is awaited and contains a failing inject', { skip: !available }, async () => {
+  const { handlers, warnings } = harness({ hookPath: standIn(`
+    process.stdin.on('data', () => {})
+    process.stdin.on('end', () => {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: 'start note' } }))
+    })
+  `) })
+  const listener = handlers['agent/created']
+  const injected = []
+  const pending = listener({ agent: { session: { header: { id: 'it-start' } }, inject: message => injected.push(message) }, source: 'startup' })
+  // DSH holds the agent's input until the listener settles, so the note only
+  // reaches the first turn if the listener returns a promise the host can await.
+  assert.ok(pending instanceof Promise)
+  await pending
+  assert.equal(injected.length, 1)
+  assert.equal(injected[0].content[0].text, 'start note')
+  assert.deepEqual(warnings, [])
+
+  await listener({ agent: { session: { header: { id: 'it-start-2' } }, inject: () => { throw new Error('inject refused') } }, source: 'startup' })
+  assert.match(warnings.at(-1), /session start note failed/)
+  assert.match(warnings.at(-1), /inject refused/)
+})

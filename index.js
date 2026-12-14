@@ -238,6 +238,12 @@ function runHook(runtime, payload, signal) {
       if (code !== 0) { fail(`hook exited with code ${code}`); return }
       const reply = parseReply(stdout)
       if (reply === undefined) { fail('hook reply unparseable'); return }
+      // Upstream reports a failed stage as exit 0 with an empty reply and the
+      // reason on stderr, so without this line a broken payload or an unknown
+      // event passes through looking like an ordinary "no decision".
+      if (stdout.trim() === '' && stderr.trim() !== '') {
+        logger.warn(`${LOG_PREFIX} hook reported a failure, passing through: ${stderr.trim()}`)
+      }
       finish(reply)
     })
     child.stdin.end(JSON.stringify(payload))
@@ -259,15 +265,22 @@ async function replaceResult(runtime, exec, result, next) {
   const decision = await next()
   // A value replacement carries no text to map; leave it alone.
   if (decision.kind !== 'accept' || decision.value !== undefined || !judged(exec)) return decision
-  const content = decision.content ?? result.content
-  const own = ownTextIndices(result.content, content)
-  if (own.size === 0) return decision
-  const text = [...own].map(index => content[index].text).join('\n\n')
-  const payload = buildPostPayload(exec, text, runtime.projectRoot, await resolveArgs(runtime, exec))
-  const reply = await runHook(runtime, payload, exec.signal)
-  const replacement = codecFor(exec.name).output(reply?.hookSpecificOutput?.updatedToolOutput)
-  if (replacement === undefined || replacement === text) return decision
-  return replacedDecision(decision, content, own, replacement)
+  try {
+    const content = decision.content ?? result.content
+    const own = ownTextIndices(result.content, content)
+    if (own.size === 0) return decision
+    const text = [...own].map(index => content[index].text).join('\n\n')
+    const payload = buildPostPayload(exec, text, runtime.projectRoot, await resolveArgs(runtime, exec))
+    const reply = await runHook(runtime, payload, exec.signal)
+    const replacement = codecFor(exec.name).output(reply?.hookSpecificOutput?.updatedToolOutput)
+    if (replacement === undefined || replacement === text) return decision
+    return replacedDecision(decision, content, own, replacement)
+  } catch (error) {
+    // A result shape this code does not know must not take the tool call down
+    // with it: the hook is an optimization, the call is not.
+    runtime.logger.warn(`${LOG_PREFIX} could not replace the result of ${exec.name}, passing through: ${String(error)}`)
+    return decision
+  }
 }
 
 async function injectStartNote(runtime, agent, source, signal) {
@@ -301,7 +314,13 @@ export function apply(ctx, config) {
   if (settings.sessionStart) {
     // global for the same reason as the tool waterfalls: agent/created is dispatched
     // through a scoped carrier on DSH 0.3.0, so a non-global listener never sees it.
-    ctx.on('agent/created', ({ agent, source, signal }) => { void injectStartNote(runtime, agent, source, signal) }, { global: true })
+    // Awaited on purpose: the event is serial and DSH holds the agent's input until
+    // the listener settles, so a note sent in the background can arrive after the
+    // first turn has already claimed its batch.
+    ctx.on('agent/created', async ({ agent, source, signal }) => {
+      try { await injectStartNote(runtime, agent, source, signal) }
+      catch (error) { runtime.logger.warn(`${LOG_PREFIX} session start note failed: ${String(error)}`) }
+    }, { global: true })
   }
   if (settings.preToolUse) {
     // global: DSH 0.3.0 dispatches these waterfalls through an agent-scoped carrier
