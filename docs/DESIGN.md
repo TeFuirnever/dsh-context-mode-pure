@@ -74,7 +74,7 @@ assumptions that behaviour rested on.
 | Assumption the plugin relies on | Where the source states it |
 |---|---|
 | The result shape of each tool: Read `{type:"text", file:{content, numLines, startLine}}`, Grep `{mode:"content", content}`, WebFetch `{result}`, Bash `{stdout, stderr}` | Lines 70–73, and `textSlot` at 77–87 |
-| No other result field is read, so sending only those is enough | `textSlot` at 77–87 lists every field it reads |
+| `is_error` on the response marks a failed call, and the replacement still runs | Line 146 reads it; `postReplace` is not gated on it |
 | A ranged read must report its real `startLine`, which numbers the kept lines | `readFile` at 94–103 |
 | An "allow" reply is empty output with exit code 0, which is not a failure | Line 225 |
 | A denial is `permissionDecision: "deny"` with a string reason | Line 229 |
@@ -225,7 +225,7 @@ passes the carrier's filter (`vendor/cordis/src/events.ts` line 192:
 `hook.global || !filter || filter.call(thisArg, hook.ctx)`). A listener registered
 on this row's own ctx is neither, so it is filtered out.
 
-The fix is to register all three listeners with `{ global: true }`. That reaches
+The fix is to register every listener with `{ global: true }`. That reaches
 every agent's calls on 0.3.0 and is harmless on 0.2.2, where the dispatch carries
 no filter. A unit test asserts each listener is global, so a future edit cannot
 quietly drop it. The integration tests call the gate and replacement directly and

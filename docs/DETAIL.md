@@ -79,7 +79,7 @@ neither one can break the other.
 | `storageDir` | `dshHomePath('context-mode')` | Where the index is kept. Leave it as shipped. |
 | `sessionStart` | `true` | Tell the model about `ctx_resume` when a session starts. |
 | `preToolUse` | `true` | Refuse reads above context-mode's one-read limit. |
-| `userPromptSubmit` | `true` | Record each prompt in context-mode's journal, so `ctx_resume` can bring it back. |
+| `userPromptSubmit` | `true` | Send the turn's text to context-mode, which records the prompt in its journal for `ctx_resume`. |
 
 To change a setting, edit the same entry in `cordis.patch.yml`. Settings placed
 there are kept when the plugin is updated. Because the entry replaces the row's

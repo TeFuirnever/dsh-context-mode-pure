@@ -4,6 +4,28 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The session start note could arrive after the first turn had already claimed
+  its batch: `agent/created` is serial and DSH holds the agent's input until the
+  listener settles, but the listener returned before the hook finished. It is
+  awaited now, and a failing `inject` no longer becomes an unhandled rejection.
+- A failure upstream reports as exit 0 with an empty reply and the reason on
+  stderr was indistinguishable from "no decision"; that line is logged now.
+- A tool result shape the replacement does not know took the tool call down
+  with it; it passes through with a warning instead.
+- A failed tool call was recorded upstream as a successful one. `is_error` now
+  travels on the response, which upstream reads to mark the journal row, while
+  the replacement still runs.
+- A throw inside the prompt listener rejected the whole waterfall and ended the
+  turn; it is contained the same way the tool waterfalls are.
+
+### Added
+- The prompt hook (`agent/pre-step` → `UserPromptSubmit`), so context-mode
+  records the turn's prompt in its journal. New `userPromptSubmit` setting
+  (default `true`).
+
 ## [0.1.1]
 
 ### Fixed
