@@ -93,9 +93,11 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   (`scripts/check-submission.mjs`, `MIN_AGE_DAYS = 1`, measured at gate run time — not
   calendar days): repo created 2026-12-13T02:12:09Z, eligible 2026-12-14 10:12:09 +08:00.
   PR title `Add TeFuirnever/dsh-context-mode-pure`; body per the upstream template drafted
-  locally at `.promotion/awesome-pr-body.md` (untracked). The user triggers the submission
-  after the bar. Pre-checks passed: `session` category valid, entry shape matches current
-  entries, icon + `screenshots.json` present, npmmirror `latest = 0.1.1`.
+  locally at `.promotion/awesome-pr-body.md` (untracked). **PR opened 2026-12-14 10:51
+  +08:00, after the bar: [#22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885)**
+  — one file, cross-repository from the fork branch. Pre-checks passed: `session` category
+  valid, entry shape matches current entries, icon + `screenshots.json` present,
+  npmmirror `latest = 0.1.1`.
 - Visuals: `docs/assets/whale-girl-maid-portrait.png` (canonical mascot, Krea2 IP-reference
   render from `deepseek.png`), `how-it-works.png`, `context-saved.png`, `icon-512.png`.
   context-mode's own official figures are Elastic License 2.0; we link to upstream rather
@@ -116,8 +118,9 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
     — an update comment with the published npm/release links and the DSH-0.3.0
     agent-scoped-dispatch / global-listener finding (a concrete "what a dsh adapter
     needs" data point); plus our feature issue #1498. The repo accepts ideas, not PRs.
-  - *awesome-dsh-plugin*: the appropriate channel is **our own entry PR** (prepared on the
-    fork branch, opens once the repo is ≥1 day old). Commenting on other people's
+  - *awesome-dsh-plugin*: the appropriate channel is **our own entry PR** —
+    [#22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885), opened
+    once the repo passed the strict-24h age bar. Commenting on other people's
     submission PRs/issues to promote ours would be spam, so none were touched.
 - **Directory / market submissions:**
   - *DSH Hub Workshop* (`omdsh-dev/dsh-hub-workshop`): submission issue
