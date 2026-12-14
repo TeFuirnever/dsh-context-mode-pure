@@ -186,6 +186,15 @@ test('integration: a result shape this code does not know passes through with a 
   assert.match(warnings.at(-1), /could not replace the result of pwsh/)
 })
 
+test('integration: a failed call still becomes a pointer', { skip: !available }, async () => {
+  const { handlers, warnings } = harness()
+  const decision = await handlers['tools/post-execute'](bash('it-failed'), { isError: true, content: [{ type: 'text', text: bigText }] }, accept)
+  // The failure is recorded as one upstream, and the large error text is still
+  // stored rather than sent whole.
+  assert.match(decision.content[0].text, /Cut, \d+ B/)
+  assert.deepEqual(warnings, [])
+})
+
 test('integration: the session-start listener is awaited and contains a failing inject', { skip: !available }, async () => {
   const { handlers, warnings } = harness({ hookPath: standIn(`
     process.stdin.on('data', () => {})

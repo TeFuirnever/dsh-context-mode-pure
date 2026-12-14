@@ -85,6 +85,15 @@ test('buildPostPayload sends only the fields upstream reads', () => {
   })
 })
 
+test('a failed call carries is_error so upstream records it as one', () => {
+  const args = { command: 'exit 1' }
+  const exec = { name: 'pwsh', arguments: args, agent }
+  // Upstream reads the flag off the response, which keeps the shell shape the
+  // replacement rebuilds; its own failure event would mark the result untouchable.
+  assert.deepEqual(buildPostPayload(exec, 'boom', projectRoot, args, true).tool_response, { stdout: 'boom', stderr: '', is_error: true })
+  assert.deepEqual(buildPostPayload(exec, 'fine', projectRoot, args, false).tool_response, { stdout: 'fine', stderr: '' })
+})
+
 test('a read payload carries the range and its true starting line', () => {
   const args = { file_path: absolute, offset: 500, limit: 20 }
   const payload = buildPostPayload({ name: 'read', arguments: args, agent }, 'l500\nl501', projectRoot, args)

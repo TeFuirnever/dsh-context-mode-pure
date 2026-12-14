@@ -160,12 +160,16 @@ function envelope(agent, projectRoot, event, fields) {
   return { session_id: agent.session.header.id, cwd: projectRoot, hook_event_name: event, ...fields }
 }
 
-export function buildPostPayload(exec, text, projectRoot, args) {
+export function buildPostPayload(exec, text, projectRoot, args, isError = false) {
   const codec = codecFor(exec.name)
   return envelope(exec.agent, projectRoot, 'PostToolUse', {
     tool_name: codec.hook,
     tool_input: codec.input(args),
-    tool_response: codec.response(text, args),
+    // Upstream reads is_error off the response itself, so a failed call lands in
+    // the journal as an error and still goes through the replacement. The
+    // PostToolUseFailure event would fix the journal too, but it marks the
+    // result untouchable and the error text would reach the model in full.
+    tool_response: { ...codec.response(text, args), ...isError ? { is_error: true } : {} },
   })
 }
 
@@ -270,7 +274,7 @@ async function replaceResult(runtime, exec, result, next) {
     const own = ownTextIndices(result.content, content)
     if (own.size === 0) return decision
     const text = [...own].map(index => content[index].text).join('\n\n')
-    const payload = buildPostPayload(exec, text, runtime.projectRoot, await resolveArgs(runtime, exec))
+    const payload = buildPostPayload(exec, text, runtime.projectRoot, await resolveArgs(runtime, exec), result.isError)
     const reply = await runHook(runtime, payload, exec.signal)
     const replacement = codecFor(exec.name).output(reply?.hookSpecificOutput?.updatedToolOutput)
     if (replacement === undefined || replacement === text) return decision
