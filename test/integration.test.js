@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -57,6 +58,23 @@ async function until(done, budget = 3000) {
   for (const start = Date.now(); !done() && Date.now() - start < budget;) {
     await new Promise(resolve => setTimeout(resolve, 20))
   }
+}
+
+/** One stdio MCP session with the dependency's server: initialize, then the calls, in order. */
+function mcpSession(storageDir, cwd, calls) {
+  const server = join(PLUGIN_DIR, 'node_modules', 'context-mode', 'server.mjs')
+  const messages = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'dsh-context-mode-pure-test', version: '0' } } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    ...calls.map((call, i) => ({ jsonrpc: '2.0', id: 10 + i, ...call })),
+  ]
+  // The server speaks newline-delimited JSON, one message per line.
+  const run = spawnSync(process.execPath, [server, '--agent', 'opencode'], {
+    input: messages.map(message => `${JSON.stringify(message)}\n`).join(''),
+    env: { ...process.env, CONTEXT_MODE_DATA_DIR: storageDir },
+    cwd, encoding: 'utf8', timeout: 60_000,
+  })
+  return run.stdout.split('\n').filter(Boolean).flatMap(line => { try { return [JSON.parse(line)] } catch { return [] } })
 }
 
 /** The store context-mode writes for a project, wherever it sits under `dir`. */
@@ -341,6 +359,30 @@ test('integration: a stored result lands in the plugin store and is indexed', { 
     const { n } = db.prepare('SELECT COUNT(*) n FROM chunks WHERE body LIKE ?').get('%中文内容%')
     db.close()
     assert.ok(n > 0, 'the stored text is indexed, so ctx_search can find it')
+  } finally {
+    for (const dir of [projectRoot, storageDir]) {
+      try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
+    }
+  }
+})
+
+test('integration: the MCP server finds what the hook stored, in the same process shape the bundle runs', { skip: !available }, async () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'dsh-ctx-roundtrip-p-'))
+  const storageDir = mkdtempSync(join(tmpdir(), 'dsh-ctx-roundtrip-s-'))
+  try {
+    // The hook side: the plugin stores a result through its own hook path.
+    const { handlers } = harness({ projectRoot, storageDir })
+    const marker = `roundtrip marker ${Date.now()} 一段中文`
+    await handlers['tools/post-execute'](bash('it-roundtrip'), textResult(`${marker}\n${bigText}`), accept)
+
+    // The server side: started from the same store and working folder the bundle's
+    // rows agree on, which is what makes a pointer the hook wrote findable.
+    const replies = mcpSession(storageDir, projectRoot, [{ method: 'tools/call', params: { name: 'ctx_search', arguments: { queries: ['roundtrip marker'] } } }])
+    const result = replies.find(reply => reply.id === 10)?.result
+    assert.ok(result !== undefined, 'the server answered the call')
+    assert.notEqual(result.isError, true, `ctx_search failed: ${result.content?.[0]?.text}`)
+    const text = result.content.filter(block => block.type === 'text').map(block => block.text).join('\n')
+    assert.match(text, /一段中文/, 'the search returned the text the hook stored')
   } finally {
     for (const dir of [projectRoot, storageDir]) {
       try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
