@@ -96,6 +96,17 @@ test('a failed call carries is_error so upstream records it as one', () => {
   assert.deepEqual(buildPostPayload(exec, 'fine', projectRoot, args, false).tool_response, { stdout: 'fine', stderr: '' })
 })
 
+test('a call carries its id so upstream can tie the row to the call', () => {
+  const args = { command: 'ls' }
+  const exec = { name: 'pwsh', arguments: args, agent, callId: 'call-7' }
+  // Upstream reads tool_use_id to label a subagent call and to record a lost bet
+  // against the call; without it both fall back to a hash of the command.
+  assert.equal(buildPostPayload(exec, 'out', projectRoot, args).tool_use_id, 'call-7')
+  assert.equal(buildPrePayload(exec, projectRoot, args).tool_use_id, 'call-7')
+  // A call without an id sends no field rather than an empty one.
+  assert.equal('tool_use_id' in buildPostPayload({ name: 'pwsh', arguments: args, agent }, 'out', projectRoot, args), false)
+})
+
 test('a read payload carries the range and its true starting line', () => {
   const args = { file_path: absolute, offset: 500, limit: 20 }
   const payload = buildPostPayload({ name: 'read', arguments: args, agent }, 'l500\nl501', projectRoot, args)

@@ -49,6 +49,16 @@ const mutations = [
     to: "input: args => ({ file_path: args.file_path }),",
     expect: /ranged read it points to/,
   },
+  {
+    // Without the call's id upstream labels rows by a hash of the command, so a
+    // subagent call loses its label and a lost bet is recorded against the wrong
+    // thing.
+    file: 'index.js',
+    name: 'drop the call id from the payloads',
+    from: /\.\.\.exec\.callId === undefined \? \{\} : \{ tool_use_id: exec\.callId \},\n/g,
+    to: '',
+    expect: /call carries its id/,
+  },
 ]
 
 const files = [...new Set(mutations.map(mutation => path.join(root, mutation.file)))]

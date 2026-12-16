@@ -171,6 +171,9 @@ export function buildPostPayload(exec, text, projectRoot, args, isError = false)
   return envelope(exec.agent, projectRoot, 'PostToolUse', {
     tool_name: codec.hook,
     tool_input: codec.input(args),
+    // The call's own id, so upstream keeps this row tied to the call: a subagent
+    // call is labelled by it, and a lost bet is recorded against it.
+    ...exec.callId === undefined ? {} : { tool_use_id: exec.callId },
     // Upstream reads is_error off the response itself, so a failed call lands in
     // the journal as an error and still goes through the replacement. The
     // PostToolUseFailure event would fix the journal too, but it marks the
@@ -181,7 +184,11 @@ export function buildPostPayload(exec, text, projectRoot, args, isError = false)
 
 export function buildPrePayload(exec, projectRoot, args) {
   const codec = codecFor(exec.name)
-  return envelope(exec.agent, projectRoot, 'PreToolUse', { tool_name: codec.hook, tool_input: codec.input(args) })
+  return envelope(exec.agent, projectRoot, 'PreToolUse', {
+    tool_name: codec.hook,
+    tool_input: codec.input(args),
+    ...exec.callId === undefined ? {} : { tool_use_id: exec.callId },
+  })
 }
 
 export function buildStartPayload(agent, source, projectRoot) {

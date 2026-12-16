@@ -4,6 +4,24 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- A compaction that failed no longer produces a resume note: DSH appends
+  `compaction/end` on failure too, and upstream has no state to offer then.
+- Two agents sharing one session each receive the compaction note. Disposing one
+  of them no longer evicts the other.
+
+### Changed
+- Each tool call now carries its DSH call id to context-mode, which uses it to
+  label a subagent call and to record a lost bet against the right call. Without
+  it both fell back to a hash of the command.
+
+### Added
+- Tests for the compaction fixes, for a whole read that is refused while the
+  ranged read it points to still goes through, and for the server finding what
+  the hook stored across a real MCP session. The mutation check covers each.
+
 ## [0.3.0]
 
 ### Changed
