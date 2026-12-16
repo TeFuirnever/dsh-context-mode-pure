@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
   schedule:
     # Dependabot opens its request weekly; this runs the suite against whatever
     # upstream published in between, so a contract change is seen in a day.
@@ -53,8 +54,8 @@ jobs:
 
   upstream-latest:
     name: Tests against the latest context-mode
-    # Scheduled only: a push or pull request already tests the pinned release.
-    if: github.event_name == 'schedule'
+    # Scheduled or by hand: a push or pull request already tests the pinned release.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # A newer upstream is a notice to look, not a broken main. The job's own
     # status says whether the latest release still works with this plugin.
