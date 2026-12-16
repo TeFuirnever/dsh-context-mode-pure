@@ -187,3 +187,27 @@ whose authors posted them on LINUX DO (the thread is linked from the listing). N
 LINUX DO account — candidate for the next promotion pass, together with the other
 account-gated channels (dshfind / dshx.dev forums, context-mode Discord,
 WeChat/XHS/B站/掘金/V2EX).
+
+## Channel audit (2026-12-16)
+
+Changes since the 12-14 audit:
+
+| Channel | State | Change |
+| --- | --- | --- |
+| awesome-list [PR #22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885) | **merged** 2026-12-14 16:26 UTC | no comments, no review — merged as-is; entry file confirmed on `main` |
+| DSH Ideas [#15619](https://github.com/deepseek-ai/deepseek-harness/discussions/15619) | open | 0 comments — the `_meta.sessionId` suggestion has no reply yet |
+| DSH Hub Workshop [#192](https://github.com/omdsh-dev/dsh-hub-workshop/issues/192) | open | still no automation PR; only our 0.2.0 note |
+| dsh-plugin.org [#1115](https://github.com/dshplugin/dsh-plugin-hub/issues/1115) | closed, accepted | our 0.2.0 note added |
+| context-mode [#1498](https://github.com/mksglu/context-mode/issues/1498) / [#1490](https://github.com/mksglu/context-mode/issues/1490) | open | bot intake + our comments only; no maintainer reply |
+| dshmarketplace.dev | **still not listed** | searching `context-mode` returns three other plugins, none of them ours; its last sync still predates this repo |
+| dshplugin.market | **still not indexed** | searching `TeFuirnever` returns nothing |
+| deepseekplugin.org | published | detail page live |
+
+Traffic (first real numbers): npm **731 downloads** for 12-08..12-14 and **218** on
+12-14 alone; GitHub 4 stars, 18 views / 11 uniques, all referred from github.com.
+The 12-14 audit had no download figure at all (the API 404'd while the package was
+new), so this is the first measurable signal.
+
+Competitors on dshmarketplace.dev: `icanfinish11/dsh-context-mode` (7 stars),
+`pharaohnie/dsh-context-mode` (3 stars), `Domush/dsh-plugin-context-mode` (0 stars).
+Ours has 4 stars and is the only one in the awesome-list.
