@@ -4,13 +4,22 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0]
 
 ### Changed
 - `context-mode` dependency 2.2.17 → 2.2.20. The hook contract is unchanged
   (`src/adapters/claude-code.ts` has no commits between the two), and a store
   written by 2.2.17 still opens — a test now proves it against a real older
   store instead of only against fresh ones.
+
+  **Upgrading is one-way for your index.** context-mode 2.2.19+ moves the store
+  to schema 11; going back to 2.2.17 would report a stale schema and the index
+  would have to be rebuilt.
+
+### Added
+- A test that a stored result lands in this plugin's own store and is indexed,
+  and one that an agent-scoped dispatch still reaches the gate. Both were gaps
+  that would have let a silent regression through.
 
 ## [0.2.0]
 
@@ -76,6 +85,7 @@ All notable changes to this plugin are documented here. The format follows
   CLI; CI on Linux and Windows.
 - Declared support for DeepSeek Harness 0.2.2 and 0.3.0.
 
+[0.3.0]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.0
 [0.2.0]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.2.0
 [0.1.1]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.1.0
