@@ -4,6 +4,14 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- `context-mode` dependency 2.2.17 → 2.2.20. The hook contract is unchanged
+  (`src/adapters/claude-code.ts` has no commits between the two), and a store
+  written by 2.2.17 still opens — a test now proves it against a real older
+  store instead of only against fresh ones.
+
 ## [0.2.0]
 
 ### Fixed

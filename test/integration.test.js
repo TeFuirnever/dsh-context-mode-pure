@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { apply } from '../index.js'
 
 // These tests run the real context-mode this package depends on, so they exercise
@@ -361,4 +362,28 @@ test('integration: an agent-scoped carrier that filters out this row still reach
   }
   const decision = await dispatch('tools/pre-execute', bash('it-carrier'), async () => ({ kind: 'allow' }))
   assert.equal(decision.kind, 'deny', 'the gate ran; a filtered-out listener would have allowed the call')
+})
+
+test('integration: a store written by an older context-mode still opens', { skip: !available }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-ctx-older-'))
+  try {
+    const { handlers, warnings } = harness({ projectRoot: dir, storageDir: dir })
+    // Let the hook create its store at the path it resolves for this project...
+    await handlers['tools/post-execute'](bash('it-seed'), textResult('seed'), accept)
+    const created = findStore(dir)
+    assert.ok(created !== null, 'the hook created a store')
+    // ...then put a store an older release wrote in its place.
+    for (const suffix of ['', '-wal', '-shm']) {
+      if (existsSync(created + suffix)) rmSync(created + suffix, { force: true })
+    }
+    writeFileSync(created, gunzipSync(readFileSync(join(PLUGIN_DIR, 'test', 'fixtures', 'store-older-schema.db.gz'))))
+    await handlers['tools/post-execute'](bash('it-older'), textResult(bigText), accept)
+    assert.deepEqual(warnings, [], 'an older schema must not stop the hook')
+    const db = new DatabaseSync(created, { readOnly: true })
+    const { n } = db.prepare('SELECT COUNT(*) n FROM chunks WHERE body LIKE ?').get('%fixture row%')
+    db.close()
+    assert.ok(n > 0, 'the rows the older release wrote are still readable')
+  } finally {
+    try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
+  }
 })
