@@ -18,7 +18,7 @@ Cut, 8292 B. Call mcp__context-mode__ctx_search({queries:["某个命令"], sourc
 
 - **存下过长的结果，只留一行指引。** 只有后面的步骤需要时，模型才会读取其余内容。
 - **在过大的读取进入对话之前拦下它。** 读取超过 context-mode 单次读取上限的文件会被拒绝，并说明如何分段读取。指定了范围的读取不受影响。
-- **回想之前的工作。** 会话开始时，模型会得知可以调用 `ctx_resume` 获取之前发生的事情的摘要。
+- **记录会话中的提示与工具调用**到 context-mode 的会话日志，并在会话开始时告知模型可以使用 `ctx_resume`。恢复方面的限制见下文。
 
 支持 `pwsh`、`bash`、`read`、`grep` 和 `web_fetch` 的结果。其他工具保持原样。
 
@@ -62,6 +62,7 @@ Cut, 8292 B. Call mcp__context-mode__ctx_search({queries:["某个命令"], sourc
 - **`ctx_search` 匹配不到两个字的中文词。** 它匹配至少三个字的片段，所以请按原文中出现的词组来搜索，例如用 `数据库迁移`，而不是 `迁移`。指引里还给出了一个没有这一限制的搜索命令。
 - **只有过大的结果会被保存。** 较短的输出不会进入索引，因此也就无从搜索。
 - **替换发生在结果产生之后。** 与 Claude Code 上的做法不同，调用不会在运行之前被转向别处。命令仍然会执行，仍然会产生完整的输出；插件是在结果进入对话之前把它替换掉。
+- **`ctx_resume` 可能返回空。** 插件的 hook 把提示和工具调用记在你的 DSH session id 下，而 `ctx_resume` 读的是 MCP server 自己的 session，DeepSeek Harness 目前还没有把 session id 传给 MCP server。这些记录确实存在（`ctx_stats` 能数到），只是恢复时看不到。`ctx_search` 不受影响：它查的是索引，不是会话日志。
 
 ## 开发
 

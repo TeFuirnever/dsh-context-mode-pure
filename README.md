@@ -26,8 +26,9 @@ Cut, 8292 B. Call mcp__context-mode__ctx_search({queries:["some-command"], sourc
 - **Stops oversized reads before they reach the conversation.** Reading a file
   above context-mode's one-read limit is refused with a reason that says how to
   read it in parts. A read that asks for a range is not refused.
-- **Recalls earlier work.** At the start of a session the model is told it can
-  call `ctx_resume` for a summary of what happened before.
+- **Records the session's prompts and tool calls** in context-mode's journal,
+  and tells the model about `ctx_resume` at the start of a session. See the
+  limit on resuming below.
 
 `pwsh`, `bash`, `read`, `grep` and `web_fetch` results are handled. Every other
 tool is left as it is.
@@ -101,6 +102,12 @@ which is too late for the plugin to pick it for you.
 - **Results are replaced after they exist.** Unlike on Claude Code, a call is not
   redirected before it runs. The command still runs and its full output is still
   produced; the plugin replaces what reaches the conversation afterwards.
+- **`ctx_resume` can come back empty.** The plugin's hook records prompts and
+  tool calls under your DSH session id, while `ctx_resume` reads the MCP
+  server's own session, and DeepSeek Harness does not yet pass its session id to
+  MCP servers. The rows are recorded — `ctx_stats` counts them — but a resume
+  cannot see them. `ctx_search` is unaffected: it searches the index, not the
+  journal.
 
 ## Development
 

@@ -211,3 +211,16 @@ new), so this is the first measurable signal.
 Competitors on dshmarketplace.dev: `icanfinish11/dsh-context-mode` (7 stars),
 `pharaohnie/dsh-context-mode` (3 stars), `Domush/dsh-plugin-context-mode` (0 stars).
 Ours has 4 stars and is the only one in the awesome-list.
+
+## Why there is no follow-up post on #15619 (2026-12-16)
+
+The `_meta.sessionId` discussion has had no reply for four days. Checked before
+deciding whether to follow up: of the 12 most recent Ideas discussions, 10 have
+zero comments; the showcase post #15459 and both pain replies also have none.
+That is the norm for the category, not a signal about this one post. Another
+comment there would be noise to the maintainers and would not reach users.
+
+What was done instead: the limit is now stated where users actually read it —
+both READMEs describe `ctx_resume` honestly instead of promising a summary the
+plugin cannot deliver on DSH, and DETAIL.md explains the cause. When DSH passes
+`_meta.sessionId` the notes can simply be removed; the plugin needs no change.
