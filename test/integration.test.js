@@ -44,6 +44,21 @@ function standIn(body) {
   return script
 }
 
+/** A stand-in that answers every event with the given `hookSpecificOutput`. */
+function standInReply(hookSpecificOutput) {
+  return standIn(`
+    process.stdin.on('data', () => {})
+    process.stdin.on('end', () => process.stdout.write(${JSON.stringify(JSON.stringify({ hookSpecificOutput }))}))
+  `)
+}
+
+/** Resolve once `done` holds, or after `budget` ms so a negative assertion can settle. */
+async function until(done, budget = 3000) {
+  for (const start = Date.now(); !done() && Date.now() - start < budget;) {
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
+}
+
 /** The store context-mode writes for a project, wherever it sits under `dir`. */
 function findStore(dir) {
   if (!existsSync(dir)) return null
@@ -281,14 +296,14 @@ test('integration: a compaction end becomes a compact session start', { skip: !a
   assert.equal(injected.length, 1)
 
   // DSH announces a compaction as a session event, never as a session start.
-  handlers['session/event'](session, { type: 'compaction/end' })
+  handlers['session/event'](session, { type: 'compaction/end', data: {} })
   await settled(2)
   assert.equal(injected.length, 2)
   assert.equal(injected[1].content[0].text, '<system-reminder>\nafter compaction\n</system-reminder>')
 
   // Any other session event, and a session whose agent is gone, are left alone.
-  handlers['session/event'](session, { type: 'compaction/start' })
-  handlers['session/event']({ header: { id: 'not-ours' } }, { type: 'compaction/end' })
+  handlers['session/event'](session, { type: 'compaction/start', data: {} })
+  handlers['session/event']({ header: { id: 'not-ours' } }, { type: 'compaction/end', data: {} })
   await new Promise(resolve => setTimeout(resolve, 200))
   assert.equal(injected.length, 2)
 })
@@ -396,9 +411,38 @@ test('integration: the real hook accepts a compact session start', { skip: !avai
   await handlers['agent/created']({ agent: live, source: 'startup' })
   const before = injected.length
   // The stand-in test above proves the plugin sends the event; this one proves the
-  // dependency takes it. An unknown event would surface as a warning.
-  handlers['session/event'](session, { type: 'compaction/end' })
-  for (let i = 0; i < 100 && injected.length === before; i++) await new Promise(resolve => setTimeout(resolve, 20))
-  await new Promise(resolve => setTimeout(resolve, 200))
-  assert.deepEqual(warnings, [], 'the dependency accepted the compact session start')
+  // dependency acts on it. A source it does not know yields an empty reply, so the
+  // absence of a warning alone would not tell the two apart.
+  handlers['session/event'](session, { type: 'compaction/end', data: {} })
+  await until(() => injected.length > before)
+  assert.deepEqual(warnings, [])
+  assert.match(injected[before].content[0].text, /<context_mode_state/, 'the dependency answered with its state block')
+})
+
+test('integration: a failed compaction is not forwarded', { skip: !available }, async () => {
+  const { handlers } = harness({ hookPath: standInReply({ hookEventName: 'SessionStart', additionalContext: 'state' }) })
+  const injected = []
+  const session = { header: { id: 'it-compact-failed' } }
+  await handlers['agent/created']({ agent: { session, inject: message => injected.push(message) }, source: 'startup' })
+  // DSH appends compaction/end on failure too, with the error attached. Nothing was
+  // compacted then, so upstream has no state to offer.
+  handlers['session/event'](session, { type: 'compaction/end', data: { error: 'summary failed' } })
+  await until(() => false, 300)
+  assert.equal(injected.length, 1, 'only the session start note was injected')
+})
+
+test('integration: two agents on one session each get the compaction note', { skip: !available }, async () => {
+  const { handlers } = harness({ hookPath: standInReply({ hookEventName: 'SessionStart', additionalContext: 'state' }) })
+  const injected = []
+  const session = { header: { id: 'it-shared' } }
+  const first = { session, inject: message => injected.push(['first', message]) }
+  const second = { session, inject: message => injected.push(['second', message]) }
+  await handlers['agent/created']({ agent: first, source: 'startup' })
+  await handlers['agent/created']({ agent: second, source: 'startup' })
+  const notes = injected.length
+  handlers['agent/disposed']({ agent: first })
+  handlers['session/event'](session, { type: 'compaction/end', data: {} })
+  await until(() => injected.length > notes)
+  // Disposing one agent of a session must not evict the other.
+  assert.deepEqual(injected.slice(notes).map(([who]) => who), ['second'])
 })

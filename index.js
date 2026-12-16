@@ -343,7 +343,9 @@ export function apply(ctx, config) {
     workingDirectory: ctx.get('workingDirectory'),
   }
   // A compaction event carries the session, not the agent that will read the
-  // answer, so the two are paired by session id while the agent is alive.
+  // answer, so the two are paired by session id while the agent is alive. Keyed by
+  // the agent itself: two agents can share one session, and disposing one must not
+  // evict the other.
   const agents = new Map()
   if (settings.sessionStart) {
     // global for the same reason as the tool waterfalls: agent/created is dispatched
@@ -352,21 +354,30 @@ export function apply(ctx, config) {
     // the listener settles, so a note sent in the background can arrive after the
     // first turn has already claimed its batch.
     ctx.on('agent/created', async ({ agent, source, signal }) => {
-      agents.set(agent.session.header.id, agent)
+      const session = agent.session.header.id
+      agents.set(session, [...(agents.get(session) ?? []), agent])
       try { await injectStartNote(runtime, agent, source, signal) }
       catch (error) { runtime.logger.warn(`${LOG_PREFIX} session start note failed: ${String(error)}`) }
     }, { global: true })
-    ctx.on('agent/disposed', ({ agent }) => { agents.delete(agent.session.header.id) }, { global: true })
+    ctx.on('agent/disposed', ({ agent }) => {
+      const session = agent.session.header.id
+      const rest = (agents.get(session) ?? []).filter(live => live !== agent)
+      if (rest.length === 0) agents.delete(session)
+      else agents.set(session, rest)
+    }, { global: true })
     if (settings.compaction) {
       // DSH never announces a compaction as a session start, and upstream delivers
       // its aftermath that way: the state block, the recall boundary and the lost
-      // bets all hang off SessionStart with source "compact".
+      // bets all hang off SessionStart with source "compact". A compaction that
+      // failed leaves nothing to resume from, so its end event is not forwarded.
       ctx.on('session/event', (session, event) => {
-        if (event.type !== 'compaction/end') return
-        const agent = agents.get(session.header.id)
-        if (agent === undefined) return
-        void injectStartNote(runtime, agent, 'compact', undefined)
-          .catch(error => runtime.logger.warn(`${LOG_PREFIX} compaction note failed: ${String(error)}`))
+        if (event.type !== 'compaction/end' || event.data?.error !== undefined) return
+        // The event is emit-mode: DSH does not await it, so the note cannot be
+        // awaited into the next step. Each live agent of the session gets its own.
+        for (const agent of agents.get(session.header.id) ?? []) {
+          void injectStartNote(runtime, agent, 'compact', undefined)
+            .catch(error => runtime.logger.warn(`${LOG_PREFIX} compaction note failed: ${String(error)}`))
+        }
       }, { global: true })
     }
   }
