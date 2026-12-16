@@ -7,6 +7,7 @@ node_modules/
 .env
 .env.*
 .dsh-test-home/
+.promotion/
 coverage/
 .DS_Store
 
