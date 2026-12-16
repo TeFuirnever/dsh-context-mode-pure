@@ -114,6 +114,7 @@ which is too late for the plugin to pick it for you.
 ```sh
 npm install
 npm test            # unit and integration tests
+npm run test:mutation  # each guarded behaviour, removed in turn, must turn the suite red
 npm run test:e2e    # pack the plugin and install it with the real dsh command line
 ```
 

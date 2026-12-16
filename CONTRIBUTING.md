@@ -15,9 +15,14 @@ npm test              # unit + integration (integration runs the real context-mo
 npm run test:unit     # unit only
 npm run test:integration
 npm run test:e2e      # packs the plugin and installs it with the real dsh CLI
+npm run test:mutation # breaks guarded behaviours in turn; each must turn the suite red
 ```
 
 - Unit + integration need only Node; they run in CI on **ubuntu, windows, macos**.
+- `test:mutation` rewrites tracked files one at a time and restores them; it proves
+  the tests notice when a guarded behaviour is removed. Run it after changing
+  `index.js` or the integration tests. CI also runs the suite daily against the
+  latest context-mode, so an upstream contract change shows up within a day.
 - `test:e2e` needs an installed DeepSeek Harness. Run it from a DSH session (which
   sets `DSH_NODE_EXECUTABLE`), or point that variable at the DSH executable. It
   installs into a throwaway profile under a temporary `DSH_HOME`, never your own.
@@ -29,9 +34,10 @@ npm run test:e2e      # packs the plugin and installs it with the real dsh CLI
 - Plain ESM JavaScript, no build step. Keep it that way.
 - All paths through `node:path`; **no OS branches, no hardcoded separators or drive
   letters** — the plugin must stay platform-neutral (Windows / Linux / macOS).
-- Event listeners (`tools/pre-execute`, `tools/post-execute`, `agent/created`) must
-  be registered `{ global: true }`: DSH 0.3.0 dispatches them through an agent-scoped
-  carrier and filters out non-global listeners. A unit test guards this.
+- Every event listener must be registered `{ global: true }`: DSH 0.3.0 dispatches
+  `tools/*`, `agent/*` and `session/*` through an agent-scoped carrier and filters
+  out non-global listeners. A unit test asserts it for each, and the mutation check
+  removes the option to prove the tests notice.
 - The plugin runs context-mode **unmodified**. Do not vendor or patch context-mode
   source here; behaviour changes belong upstream or in the DSH adapter layer.
 
@@ -40,9 +46,13 @@ npm run test:e2e      # packs the plugin and installs it with the real dsh CLI
 1. Bump `version` in `package.json` (and `package-lock.json`).
 2. Add a `CHANGELOG.md` entry.
 3. `npm test` and `npm run test:e2e` green.
-4. Commit, tag `vX.Y.Z`, push the tag, create a GitHub Release for it (mark it
-   Latest), then `npm publish`.
-5. After a DSH upgrade, re-run the live check (large output becomes a pointer;
+4. `npm publish`. It answers `202 Accepted` and stages the version; poll the
+   registry until the new version appears (a few minutes). Do **not** publish again
+   meanwhile — a second attempt fails with `409` against the staged version.
+5. Tag `vX.Y.Z` at the commit that was published, create a GitHub Release for it
+   and mark it Latest. Check that `package.json`, the top `CHANGELOG.md` heading,
+   the tag, the Release and npm's `latest` all name the same version.
+6. After a DSH upgrade, re-run the live check (large output becomes a pointer;
    oversized unranged read is denied) — CI cannot cover activation.
 
 ## Getting listed

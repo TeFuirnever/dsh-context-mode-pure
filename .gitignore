@@ -8,6 +8,7 @@ node_modules/
 .env.*
 .dsh-test-home/
 .promotion/
+.azhou/
 coverage/
 .DS_Store
 

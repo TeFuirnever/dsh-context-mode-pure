@@ -69,6 +69,7 @@ Cut, 8292 B. Call mcp__context-mode__ctx_search({queries:["某个命令"], sourc
 ```sh
 npm install
 npm test            # 单元测试和集成测试
+npm run test:mutation  # 逐个去掉受保护的行为，确认测试都会变红
 npm run test:e2e    # 打包插件，并用真实的 dsh 命令行安装它
 ```
 

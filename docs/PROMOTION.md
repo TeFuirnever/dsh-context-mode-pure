@@ -40,15 +40,16 @@ No global context-mode install and no `node` on PATH needed — the package ship
 
 ## Compatibility & tests
 
-- Tested on **DSH 0.2.2 and 0.3.0** (0.3.0-rc.1). On 0.3.0 the tool events are dispatched through an agent scope; the plugin registers global listeners so the gate and replacement still fire. Verified live: a 232 KB unranged read is denied, and a 43 KB command result becomes a pointer that `ctx_search` reads back.
-- Depends on **context-mode 2.2.17**; Dependabot follows upstream releases.
-- **30 unit + integration tests** (integration runs the real context-mode hook) and a **16-check end-to-end** test that packs the plugin and installs it with the real `dsh` CLI. CI runs on Linux and Windows.
+- Tested on **DSH 0.2.2, 0.3.0 and 0.3.0-rc.2**. On 0.3.0 the tool events are dispatched through an agent scope; the plugin registers global listeners so the gate and replacement still fire. Verified live: a 232 KB unranged read is denied, and a 43 KB command result becomes a pointer that `ctx_search` reads back.
+- Depends on **context-mode 2.2.20**; Dependabot follows upstream releases, and a daily CI job tests the suite against whatever upstream published since.
+- **49 unit + integration tests** (integration runs the real context-mode hook, including a hook-to-server round trip) and a **16-check end-to-end** test that packs the plugin and installs it with the real `dsh` CLI. CI runs on Linux, Windows and macOS.
 
 ## Honest limits
 
 - Two-character Chinese words (e.g. `迁移`, `端口`) do not match in `ctx_search`; search a phrase as it appears in the text (`数据库迁移`), or use the search command the pointer names, which has no such limit.
 - Only results above context-mode's threshold are stored.
 - Replacement happens after a result exists — the command still runs; the plugin replaces what reaches the conversation, so it does not speed up the command itself.
+- `ctx_resume` can come back empty on DSH: the hook journals under your DSH session id while the server reads its own, because DSH does not yet pass its session id to MCP servers. The rows are recorded (`ctx_stats` counts them); `ctx_search` is unaffected.
 
 ## Links
 
@@ -68,11 +69,11 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
 
 - 工具输出超过约 16 KB 时，完整内容存到本机，模型只看到一行指引；需要细节时用 `ctx_search` 只取回那一部分。处理 `pwsh`/`bash`/`read`/`grep`/`web_fetch`，其余工具不动。
 - 超过单次读取上限的读取会在进入对话前被拒绝，并提示分段读取。
-- 会话开始时提示模型可用 `ctx_resume` 回想之前的工作。
+- 把会话中的提示与工具调用记进 context-mode 的会话日志，并在会话开始时告知模型 `ctx_resume` 的存在（恢复方面的限制见下）。
 
 安装：`dsh plugin add dsh-context-mode-pure`，然后在 profile 的 `cordis.patch.yml` 里设置 `projectRoot`（你的工作目录）和 `storageDir`（见上方示例）。无需全局安装 context-mode，也无需 PATH 上有 node；索引独立保存在 `~/.dsh/context-mode`，不影响你为其他工具装的 context-mode。
 
-已在 **DSH 0.2.2 与 0.3.0** 上测试，依赖 **context-mode 2.2.17**；30 个单元+集成测试、16 项端到端检查，CI 覆盖 Linux 与 Windows。已知限制：`ctx_search` 匹配不到两字中文词（按原文词组搜，或用指引给出的搜索命令）。
+已在 **DSH 0.2.2、0.3.0 与 0.3.0-rc.2** 上测试，依赖 **context-mode 2.2.20**；49 个单元+集成测试（含 hook 到 server 的往返）、16 项端到端检查，CI 覆盖 Linux、Windows 与 macOS。已知限制：`ctx_search` 匹配不到两字中文词（按原文词组搜，或用指引给出的搜索命令）；`ctx_resume` 在 DSH 下可能返回空——记录确实存在（`ctx_stats` 能数到），只是 DSH 尚未把 session id 传给 MCP server，恢复时读不到。
 
 仓库与文档见上方链接。许可证：插件 MIT，context-mode 为 Elastic License 2.0。
 
