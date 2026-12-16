@@ -4,7 +4,7 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.3.1]
 
 ### Fixed
 - A compaction that failed no longer produces a resume note: DSH appends
@@ -103,6 +103,7 @@ All notable changes to this plugin are documented here. The format follows
   CLI; CI on Linux and Windows.
 - Declared support for DeepSeek Harness 0.2.2 and 0.3.0.
 
+[0.3.1]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.1
 [0.3.0]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.0
 [0.2.0]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.2.0
 [0.1.1]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.1.1
