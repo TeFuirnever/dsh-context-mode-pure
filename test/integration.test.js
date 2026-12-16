@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { apply } from '../index.js'
 
@@ -40,6 +41,17 @@ function standIn(body) {
   const script = join(store, `hook-${standInCount++}.mjs`)
   writeFileSync(script, body)
   return script
+}
+
+/** The store context-mode writes for a project, wherever it sits under `dir`. */
+function findStore(dir) {
+  if (!existsSync(dir)) return null
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const at = join(dir, entry.name)
+    if (entry.isDirectory()) { const found = findStore(at); if (found !== null) return found }
+    else if (entry.name === 'context.db') return at
+  }
+  return null
 }
 
 test.after(() => {
@@ -294,4 +306,59 @@ test('integration: an ask decision reaches DSH with its reason', { skip: !availa
   const decision = await handlers['tools/pre-execute'](bash('it-ask'), async () => allow)
   assert.notEqual(decision, allow)
   assert.deepEqual(decision, { kind: 'ask', reason: 'run mcp__context-mode__ctx_search first' })
+})
+
+test('integration: a stored result lands in the plugin store and is indexed', { skip: !available }, async () => {
+  const projectRoot = mkdtempSync(join(tmpdir(), 'dsh-ctx-project-'))
+  const storageDir = mkdtempSync(join(tmpdir(), 'dsh-ctx-store-'))
+  try {
+    const { handlers, warnings } = harness({ projectRoot, storageDir })
+    const decision = await handlers['tools/post-execute'](bash('it-store'), textResult(bigText), accept)
+    assert.match(decision.content[0].text, /Cut, \d+ B/)
+    assert.deepEqual(warnings, [])
+    // The store belongs to this plugin, and the project key the hook wrote under is
+    // the one the server resolves: both take it from the same projectRoot.
+    const at = findStore(storageDir)
+    assert.ok(at !== null, 'the hook wrote its store under storageDir')
+    assert.equal(findStore(projectRoot), null, 'nothing was written into the project itself')
+    const db = new DatabaseSync(at, { readOnly: true })
+    const { n } = db.prepare('SELECT COUNT(*) n FROM chunks WHERE body LIKE ?').get('%中文内容%')
+    db.close()
+    assert.ok(n > 0, 'the stored text is indexed, so ctx_search can find it')
+  } finally {
+    for (const dir of [projectRoot, storageDir]) {
+      try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
+    }
+  }
+})
+
+test('integration: an agent-scoped carrier that filters out this row still reaches the gate', { skip: !available }, async () => {
+  const hooks = []
+  const ctx = {
+    on: (name, fn, options) => { hooks.push({ name, fn, options }); return () => {} },
+    get: () => undefined,
+    provide: () => {},
+    logger: { warn: () => {} },
+  }
+  apply(ctx, {
+    projectRoot: store,
+    storageDir: store,
+    hookPath: standIn(`
+      process.stdin.on('data', () => {})
+      process.stdin.on('end', () => {
+        process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+          hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'one-read limit',
+        } }))
+      })
+    `),
+  })
+  // cordis keeps a hook only when it is global or its own ctx passes the carrier's
+  // filter, and this row's ctx never belongs to the calling agent. Asserting the
+  // option alone would not notice a DSH that renames or reinterprets it.
+  const dispatch = async (name, ...args) => {
+    const kept = hooks.filter(hook => hook.name === name && hook.options?.global === true)
+    return kept.length === 0 ? args.at(-1)() : kept[0].fn(...args)
+  }
+  const decision = await dispatch('tools/pre-execute', bash('it-carrier'), async () => ({ kind: 'allow' }))
+  assert.equal(decision.kind, 'deny', 'the gate ran; a filtered-out listener would have allowed the call')
 })
