@@ -151,6 +151,21 @@ test('integration: an unranged read of a large file is denied with the upstream 
   assert.match(decision.reason, /one-read limit/)
 })
 
+test('integration: after a denied whole read, the ranged read it points to is let through', { skip: !available }, async () => {
+  const { handlers } = harness()
+  const file = join(store, 'long.txt')
+  writeFileSync(file, 'line of a long file\n'.repeat(4000))
+  const allow = { kind: 'allow' }
+  const read = args => handlers['tools/pre-execute']({ name: 'read', arguments: { file_path: file, ...args }, callId: `it-lostbet-${JSON.stringify(args)}`, agent }, async () => allow)
+  // The denial names a ranged read as the way forward; that read must then work,
+  // or the gate only ever takes content away.
+  assert.equal((await read({})).kind, 'deny')
+  assert.equal(await read({ offset: 10, limit: 20 }), allow)
+  assert.equal(await read({ offset: 10, limit: 20 }), allow, 'the same range may be read again')
+  // The gate itself stays in place: the whole file is still refused.
+  assert.equal((await read({})).kind, 'deny')
+})
+
 test('integration: a relative read is judged against the session directory', { skip: !available }, async () => {
   const workspace = mkdtempSync(join(tmpdir(), 'dsh-context-mode-pure-ws-'))
   writeFileSync(join(workspace, 'server.py'), 'x\n'.repeat(60_000))

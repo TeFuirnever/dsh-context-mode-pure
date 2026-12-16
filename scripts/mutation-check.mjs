@@ -40,6 +40,15 @@ const mutations = [
     to: 'const replies = mcpSession(projectRoot, projectRoot,',
     expect: /MCP server finds/,
   },
+  {
+    // The gate must only take the whole file away. If the range stops reaching
+    // upstream, every ranged read looks like a whole one and is refused as well.
+    file: 'index.js',
+    name: 'drop the range from a read before it reaches upstream',
+    from: "input: args => ({ file_path: args.file_path, offset: args.offset, limit: args.limit }),",
+    to: "input: args => ({ file_path: args.file_path }),",
+    expect: /ranged read it points to/,
+  },
 ]
 
 const files = [...new Set(mutations.map(mutation => path.join(root, mutation.file)))]
