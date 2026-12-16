@@ -29,9 +29,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
 
+      # The lockfile resolves through a mirror that is close to the machine it was
+      # written on; CI is not near it, so the host is replaced rather than fetched.
       - name: Install
         run: npm ci --ignore-scripts
+        env:
+          npm_config_replace_registry_host: always
 
       # The integration tests run the real context-mode this package depends on.
       - name: Unit and integration tests
