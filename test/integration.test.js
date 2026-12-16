@@ -387,3 +387,18 @@ test('integration: a store written by an older context-mode still opens', { skip
     try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
   }
 })
+
+test('integration: the real hook accepts a compact session start', { skip: !available }, async () => {
+  const { handlers, warnings } = harness()
+  const injected = []
+  const session = { header: { id: 'it-compact-real' } }
+  const live = { session, inject: message => injected.push(message) }
+  await handlers['agent/created']({ agent: live, source: 'startup' })
+  const before = injected.length
+  // The stand-in test above proves the plugin sends the event; this one proves the
+  // dependency takes it. An unknown event would surface as a warning.
+  handlers['session/event'](session, { type: 'compaction/end' })
+  for (let i = 0; i < 100 && injected.length === before; i++) await new Promise(resolve => setTimeout(resolve, 20))
+  await new Promise(resolve => setTimeout(resolve, 200))
+  assert.deepEqual(warnings, [], 'the dependency accepted the compact session start')
+})
