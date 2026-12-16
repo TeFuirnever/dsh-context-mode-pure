@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Dependabot opens its request weekly; this runs the suite against whatever
+    # upstream published in between, so a contract change is seen in a day.
+    # https://crontab.guru/0,12-*-*-*
+    - cron: '0 12 * * *'
 
 permissions:
   contents: read
@@ -45,3 +50,28 @@ jobs:
       # `npm pack` runs the tests first through prepack, so a broken build cannot be packed.
       - name: Pack
         run: npm pack --dry-run
+
+  upstream-latest:
+    name: Tests against the latest context-mode
+    # Scheduled only: a push or pull request already tests the pinned release.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    # A newer upstream is a notice to look, not a broken main. The job's own
+    # status says whether the latest release still works with this plugin.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install the latest context-mode over the pinned one
+        run: npm install --no-save context-mode@latest
+
+      - name: Show which release this ran against
+        run: node -p "'context-mode ' + require('./node_modules/context-mode/package.json').version"
+
+      - name: Unit and integration tests
+        run: npm test
