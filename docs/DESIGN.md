@@ -66,20 +66,25 @@ does not activate, and DSH reports which setting is missing.
 ## What the upstream source confirms
 
 The plugin was built by running the published context-mode and watching what it
-does. Reading the source at the release it depends on (`32e8e36b`) confirmed the
-assumptions that behaviour rested on.
+does. Reading the source confirmed the assumptions that behaviour rested on. The
+dependency is 2.2.20 (the audit was written against 2.2.17); the adapter below has
+no commits between the two, so the statements held throughout.
 
 `src/adapters/claude-code.ts` is the adapter the plugin's payloads imitate.
 
 | Assumption the plugin relies on | Where the source states it |
 |---|---|
-| The result shape of each tool: Read `{type:"text", file:{content, numLines, startLine}}`, Grep `{mode:"content", content}`, WebFetch `{result}`, Bash `{stdout, stderr}` | Lines 70–73, and `textSlot` at 77–87 |
-| `is_error` on the response marks a failed call, and the replacement still runs | Line 146 reads it; `postReplace` is not gated on it |
-| A ranged read must report its real `startLine`, which numbers the kept lines | `readFile` at 94–103 |
-| An "allow" reply is empty output with exit code 0, which is not a failure | Line 225 |
-| A denial is `permissionDecision: "deny"` with a string reason | Line 229 |
-| A replacement is `updatedToolOutput`; a hint is `additionalContext` | Lines 226 and 233 |
-| `tool_name` and `tool_response` are the fields a `PostToolUse` payload cannot run without | Lines 240–243 |
+| The result shape of each tool: Read `{type:"text", file:{content, numLines, startLine}}`, Grep `{mode:"content", content}`, WebFetch `{result}`, Bash `{stdout, stderr}` | `textSlot` |
+| `is_error` on the response marks a failed call, and the replacement still runs | `readResult` reads it; `postReplace` is not gated on it |
+| A ranged read must report its real `startLine`, which numbers the kept lines | `readFile` |
+| An "allow" reply is empty output with exit code 0, which is not a failure | the encode path's empty-output case |
+| A denial is `permissionDecision: "deny"` with a string reason | `encode` |
+| A replacement is `updatedToolOutput`; a hint is `additionalContext` | `encode` |
+| `tool_name` and `tool_response` are the fields a `PostToolUse` payload cannot run without | `requireFields` |
+
+The identifiers are the way to find these again: the published package ships only
+the bundled `hook.mjs`, so line numbers from the source tree do not carry over
+between releases.
 
 Two things the source showed were checked rather than assumed:
 
