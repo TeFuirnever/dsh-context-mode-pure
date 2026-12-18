@@ -104,10 +104,12 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   locally at `.promotion/awesome-pr-body.md` (untracked). **PR opened 2026-12-14 10:51
   +08:00, after the bar: [#22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885)**
   — one file, cross-repository from the fork branch; CI gate passed 2026-12-14 11:38
-  +08:00 (merge state CLEAN), awaiting maintainer review. Pre-checks passed: `session` category
-  valid, entry shape matches current entries, icon + `screenshots.json` present. **PR body
-  updated for 0.2.0 on 2026-12-14 20:57** (npm latest, 40 tests, verified on 0.3.0-rc.2);
-  the entry file itself carries no version, so it needed no change.
+  +08:00 (merge state CLEAN). **Merged 2026-12-14T16:26:33Z (2026-12-15 00:26 +08:00); the
+  listing is live.** Pre-checks passed: `session` category valid, entry shape matches current
+  entries, icon + `screenshots.json` present. The PR body was last refreshed for 0.2.0 on
+  2026-12-14 20:57 (40 tests, verified on 0.3.0-rc.2); the entry file carries no version or
+  test count, so the listing stays current through 0.3.2 (49 tests, context-mode 2.2.21,
+  verified on 0.3.0-rc.4) with no file change.
 - Visuals: `docs/assets/whale-girl-maid-portrait.png` (canonical mascot, Krea2 IP-reference
   render from `deepseek.png`), `how-it-works.png`, `context-saved.png`, `icon-512.png`.
   context-mode's own official figures are Elastic License 2.0; we link to upstream rather
