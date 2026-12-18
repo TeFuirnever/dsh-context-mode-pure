@@ -59,7 +59,7 @@ Install the plugin in DeepSeek Harness, then tell it which folder you work in.
 3. Run a command that prints more than a few kilobytes. Its result should become
    a `Cut, N B` pointer.
 
-The plugin is tested on DeepSeek Harness 0.2.2 and 0.3.0. You do not need to
+The plugin is tested on DeepSeek Harness 0.2.2, 0.3.0, 0.3.0-rc.2 and 0.3.0-rc.4. You do not need to
 install context-mode first, and you do not need `node` on your PATH: the package
 is installed with the plugin and runs on the Node that DeepSeek Harness already
 includes.

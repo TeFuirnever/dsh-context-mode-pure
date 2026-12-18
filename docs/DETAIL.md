@@ -26,7 +26,7 @@ tool, including other MCP servers, is left as it is.
 
 ## Requirements
 
-The plugin is tested on DeepSeek Harness 0.2.2 and 0.3.0. Its manifest accepts
+The plugin is tested on DeepSeek Harness 0.2.2, 0.3.0, 0.3.0-rc.2 and 0.3.0-rc.4. Its manifest accepts
 0.2.2 up to 0.2.3, and 0.3.0 up to 0.4.0. Node 24.15 or newer is required by
 context-mode.
 Neither a global install of context-mode nor a `node` on your PATH is needed: the

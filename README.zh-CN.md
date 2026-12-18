@@ -41,7 +41,7 @@ Cut, 8292 B. Call mcp__context-mode__ctx_search({queries:["某个命令"], sourc
 
 3. 运行一个输出超过几千字节的命令。它的结果应当变成一行 `Cut, N B` 指引。
 
-本插件在 DeepSeek Harness 0.2.2 和 0.3.0 上测试过。你不需要预先安装 context-mode，也不需要在 PATH 上有 `node`：这个包会随插件一起安装，并运行在 DeepSeek Harness 自带的 Node 上。
+本插件在 DeepSeek Harness 0.2.2、0.3.0、0.3.0-rc.2 与 0.3.0-rc.4 上测试过。你不需要预先安装 context-mode，也不需要在 PATH 上有 `node`：这个包会随插件一起安装，并运行在 DeepSeek Harness 自带的 Node 上。
 
 完整的安装步骤、设置项，以及出现问题时的处理方法，见[插件详情页](docs/DETAIL.zh.md)。
 
