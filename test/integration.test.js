@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import test from 'node:test'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -60,21 +60,49 @@ async function until(done, budget = 3000) {
   }
 }
 
-/** One stdio MCP session with the dependency's server: initialize, then the calls, in order. */
-function mcpSession(storageDir, cwd, calls) {
+/** One stdio MCP session with the dependency's server: initialize, then the calls, in order.
+ *  stdin stays open until every reply lands, the way the bundle's MCP client holds it:
+ *  context-mode 2.2.21 exits on stdin EOF without draining a pending call, so the old
+ *  write-then-close batch shape lost the tools/call reply. */
+async function mcpSession(storageDir, cwd, calls) {
   const server = join(PLUGIN_DIR, 'node_modules', 'context-mode', 'server.mjs')
   const messages = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'dsh-context-mode-pure-test', version: '0' } } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
     ...calls.map((call, i) => ({ jsonrpc: '2.0', id: 10 + i, ...call })),
   ]
-  // The server speaks newline-delimited JSON, one message per line.
-  const run = spawnSync(process.execPath, [server, '--agent', 'opencode'], {
-    input: messages.map(message => `${JSON.stringify(message)}\n`).join(''),
+  const wanted = new Set(messages.filter(message => message.id !== undefined).map(message => message.id))
+  const child = spawn(process.execPath, [server, '--agent', 'opencode'], {
     env: { ...process.env, CONTEXT_MODE_DATA_DIR: storageDir },
-    cwd, encoding: 'utf8', timeout: 60_000,
+    cwd, stdio: ['pipe', 'pipe', 'ignore'],
   })
-  return run.stdout.split('\n').filter(Boolean).flatMap(line => { try { return [JSON.parse(line)] } catch { return [] } })
+  const replies = []
+  let buf = ''
+  // The server speaks newline-delimited JSON, one message per line.
+  await new Promise(resolve => {
+    const timer = setTimeout(() => { child.kill() }, 60_000)
+    const finish = () => { clearTimeout(timer); resolve() }
+    child.stdin.on('error', () => {})
+    child.stdout.on('data', chunk => {
+      buf += chunk
+      let at
+      while ((at = buf.indexOf('\n')) !== -1) {
+        const line = buf.slice(0, at)
+        buf = buf.slice(at + 1)
+        if (!line.trim()) continue
+        try {
+          const message = JSON.parse(line)
+          replies.push(message)
+          wanted.delete(message.id)
+          if (wanted.size === 0) child.stdin.end()
+        } catch {}
+      }
+    })
+    child.on('error', finish)
+    child.on('exit', finish)
+    child.stdin.write(messages.map(message => `${JSON.stringify(message)}\n`).join(''))
+  })
+  return replies
 }
 
 /** The store context-mode writes for a project, wherever it sits under `dir`. */
@@ -392,7 +420,7 @@ test('integration: the MCP server finds what the hook stored, in the same proces
 
     // The server side: started from the same store and working folder the bundle's
     // rows agree on, which is what makes a pointer the hook wrote findable.
-    const replies = mcpSession(storageDir, projectRoot, [{ method: 'tools/call', params: { name: 'ctx_search', arguments: { queries: ['roundtrip marker'] } } }])
+    const replies = await mcpSession(storageDir, projectRoot, [{ method: 'tools/call', params: { name: 'ctx_search', arguments: { queries: ['roundtrip marker'] } } }])
     const result = replies.find(reply => reply.id === 10)?.result
     assert.ok(result !== undefined, 'the server answered the call')
     assert.notEqual(result.isError, true, `ctx_search failed: ${result.content?.[0]?.text}`)

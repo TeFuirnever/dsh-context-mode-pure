@@ -36,8 +36,8 @@ const mutations = [
     // wrote to. This breaks that agreement inside the round-trip test itself.
     file: 'test/integration.test.js',
     name: 'point the server at a different store than the hook wrote',
-    from: 'const replies = mcpSession(storageDir, projectRoot,',
-    to: 'const replies = mcpSession(projectRoot, projectRoot,',
+    from: 'const replies = await mcpSession(storageDir, projectRoot,',
+    to: 'const replies = await mcpSession(projectRoot, projectRoot,',
     expect: /MCP server finds/,
   },
   {

@@ -67,8 +67,8 @@ does not activate, and DSH reports which setting is missing.
 
 The plugin was built by running the published context-mode and watching what it
 does. Reading the source confirmed the assumptions that behaviour rested on. The
-dependency is 2.2.20 (the audit was written against 2.2.17); the adapter below has
-no commits between the two, so the statements held throughout.
+dependency is 2.2.21 (the audit was written against 2.2.17); the adapter below has
+no commits from 2.2.17 through 2.2.21, so the statements held throughout.
 
 `src/adapters/claude-code.ts` is the adapter the plugin's payloads imitate.
 

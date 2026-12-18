@@ -4,6 +4,19 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.3.2]
+
+### Changed
+- `context-mode` dependency 2.2.20 → 2.2.21. The hook contract is unchanged
+  (`src/adapters/claude-code.ts` and `src/core/project/resolve.ts` have no commits
+  between the two tags), and the store schema stays 11: a store written by 2.2.20
+  opens as-is, with no migration this time.
+- The MCP round-trip test now holds the server's stdin open until every reply
+  lands, which is the shape the bundle's MCP client runs. context-mode 2.2.21
+  exits on stdin EOF without draining a pending call, so the old write-then-close
+  batch shape lost the `tools/call` reply; the live plugin was never affected.
+  The mutation guard follows the new call text.
+
 ## [0.3.1]
 
 ### Fixed
