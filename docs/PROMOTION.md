@@ -122,6 +122,9 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   community mitigation (labelled unofficial):
   - [#13506 Context size issue](https://github.com/deepseek-ai/deepseek-harness/discussions/13506#discussioncomment-20363038)
   - [#12798 压缩过于频繁](https://github.com/deepseek-ai/deepseek-harness/discussions/12798#discussioncomment-20363040)
+  - [#15973 1217 后 token 消耗翻倍](https://github.com/deepseek-ai/deepseek-harness/discussions/15973#discussioncomment-20547391) (2026-12-19)
+  - [#15651 side requests exceed the context window](https://github.com/deepseek-ai/deepseek-harness/discussions/15651#discussioncomment-20547393) (2026-12-19)
+  - [#14987 本地协同引擎附件，省输入侧 token](https://github.com/deepseek-ai/deepseek-harness/discussions/14987#discussioncomment-20547394) (2026-12-19)
   Core-bug / compaction-feature threads (#13902, #14894) were deliberately left alone —
   the plugin is not a fix for those, and pitching there would be off-topic.
 - **Official-repo coverage:**
@@ -236,6 +239,27 @@ moved, and no third party has replied on any of our posts.
 
 The 12-16 note below, "Why there is no follow-up post on #15619", no longer describes
 that thread: the follow-up was posted on 12-18.
+
+## Context-pain pass (2026-12-19, late)
+
+A second pass over DSH Discussions for the same pain, after the plugin shipped
+0.3.3 to 0.3.5. Every discussion created 2026-11-20 to 2026-12-19 was searched on
+上下文 / 压缩 / context / token / 输出 / 日志 / compaction (249 threads, 70 with a
+matching title); the nine that looked closest were read in full and three got a
+reply.
+
+| Thread | Pain | What the reply says |
+| --- | --- | --- |
+| [#15973](https://github.com/deepseek-ai/deepseek-harness/discussions/15973#discussioncomment-20547391) | 1217 后 token 消耗翻倍；七个周期共用一个会话，每一步都带上前面所有内容 | 工具输出是历史里的大头，插件让这部分变小；它不解决步数变多 |
+| [#15651](https://github.com/deepseek-ai/deepseek-harness/discussions/15651#discussioncomment-20547393) | timeline 的 side request 超出窗口（会话长到约 3.3M token，含工具输出） | 会话小一点，每个 side request 也小一点；它不是截断缺失的修复 |
+| [#14987](https://github.com/deepseek-ai/deepseek-harness/discussions/14987#discussioncomment-20547394) | 提议本地协同引擎，省输入侧的 token | 已有社区插件在做工具输出这一块，可作参考 |
+
+Left alone, for the same reasons as the first pass: compaction bugs and compaction
+feature requests (#16105, #16069, #16006, #15962, #15991, #15986, #15511 and the
+older ones), token meter and context indicator bugs, tool-schema and system-prompt
+overhead (#15785, #15678, #15216, #15262), pain the plugin does not touch (images
+and transport size: #16008, #16041, #15302, #14462), and other people's showcase
+threads (#15867, #16059, #15893, #15748).
 
 ## Why there is no follow-up post on #15619 (2026-12-16)
 
