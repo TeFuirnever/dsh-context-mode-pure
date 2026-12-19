@@ -91,10 +91,13 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   The repository has **issues disabled** (HTTP 410), so this went to Discussions.
   Measured on 0.3.0-rc.2: 4 prompt rows and ~1,500 tool rows under DSH session ids,
   `ctx_resume` empty.
+  **Follow-up comment 2026-12-18**: still reproduces on 0.3.0-rc.4 (plugin 0.3.2,
+  context-mode 2.2.21) — see the 2026-12-19 audit.
 - **context-mode official** — feature request issue (the repo does **not** accept pull
   requests; its feature template says "File the idea; the owner implements it"):
   https://github.com/mksglu/context-mode/issues/1498 (with images). Asks to document /
-  support the DSH integration.
+  support the DSH integration. **Body updated 2026-12-18** to context-mode 2.2.21 and
+  49 tests; still no maintainer reply.
 - **awesome-dsh-plugin** — curated list. Entry + icon prepared on the fork branch
   `add-dsh-context-mode-pure`, synced with upstream main on 2026-12-14 (the only diff is
   our entry file). The age bar is a **strict 24h** from repo creation, enforced by CI
@@ -215,7 +218,29 @@ Competitors on dshmarketplace.dev: `icanfinish11/dsh-context-mode` (7 stars),
 `pharaohnie/dsh-context-mode` (3 stars), `Domush/dsh-plugin-context-mode` (0 stars).
 Ours has 4 stars and is the only one in the awesome-list.
 
+## Channel audit (2026-12-19)
+
+Every thread was re-read live. Two things changed since the 12-16 audit; nothing else
+moved, and no third party has replied on any of our posts.
+
+| Channel | State | Change |
+| --- | --- | --- |
+| DSH Ideas [#15619](https://github.com/deepseek-ai/deepseek-harness/discussions/15619) | open | **1 comment, ours, 2026-12-18** ([the comment](https://github.com/deepseek-ai/deepseek-harness/discussions/15619#discussioncomment-20527934)): still reproduces on DSH 0.3.0-rc.4 with plugin 0.3.2 and context-mode 2.2.21. `ctx_resume` still reports an MCP-generated session id, and `ctx_stats` shows 0 prompts for the session against 19 for the project; indexed content still comes back, the per-session prompt and task history does not. Asks the DSH MCP client to pass `_meta.sessionId`. No maintainer reply yet. |
+| context-mode [#1498](https://github.com/mksglu/context-mode/issues/1498) | open | **Issue body edited 2026-12-18** to the current facts (context-mode 2.2.21, 49 unit + integration tests, tested on 0.3.0-rc.4). Comments unchanged: bot intake plus our clarification; no maintainer reply. |
+| DSH showcase [#15459](https://github.com/deepseek-ai/deepseek-harness/discussions/15459) | live | 0 comments, unchanged |
+| DSH pain replies [#13506](https://github.com/deepseek-ai/deepseek-harness/discussions/13506) / [#12798](https://github.com/deepseek-ai/deepseek-harness/discussions/12798) | live | unchanged; no reply to either of our comments |
+| context-mode [#1490](https://github.com/mksglu/context-mode/issues/1490) | open | unchanged (bot intake plus our two follow-ups) |
+| DSH Hub Workshop [#192](https://github.com/omdsh-dev/dsh-hub-workshop/issues/192) | open | unchanged (only our 0.2.0 note) |
+| dsh-plugin.org [#1115](https://github.com/dshplugin/dsh-plugin-hub/issues/1115) | closed, accepted | unchanged |
+| awesome-list [PR #22885](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/22885) | merged | unchanged |
+
+The 12-16 note below, "Why there is no follow-up post on #15619", no longer describes
+that thread: the follow-up was posted on 12-18.
+
 ## Why there is no follow-up post on #15619 (2026-12-16)
+
+> **Superseded on 2026-12-18.** The follow-up was posted on 12-18; see the 2026-12-19
+> audit above for what it says.
 
 The `_meta.sessionId` discussion has had no reply for four days. Checked before
 deciding whether to follow up: of the 12 most recent Ideas discussions, 10 have
