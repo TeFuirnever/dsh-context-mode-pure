@@ -29,6 +29,15 @@ npm run test:mutation # breaks guarded behaviours in turn; each must turn the su
 - `npm pack` runs the unit + integration suite first (`prepack`), so a version
   whose tests fail cannot be packed.
 
+## Helper scripts
+
+- `scripts/e2e.mjs` — the end-to-end check (`npm run test:e2e`).
+- `scripts/mutation-check.mjs` — the mutation check (`npm run test:mutation`).
+- `scripts/make-fixture.mjs` — builds the older-schema store the upgrade test
+  opens. Run it before upgrading the dependency and commit the result.
+- `scripts/make-promo-images.py` — draws the README diagrams into `docs/assets`
+  (needs Pillow and the fonts it names).
+
 ## Code conventions
 
 - Plain ESM JavaScript, no build step. Keep it that way.

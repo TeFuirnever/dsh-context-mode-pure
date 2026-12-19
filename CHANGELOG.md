@@ -4,7 +4,7 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
-## [0.3.5]
+## [0.3.5] - 2026-12-19
 
 ### Fixed
 - A hook failure upstream reports as a refusal no longer blocks the call. When a
@@ -27,7 +27,7 @@ All notable changes to this plugin are documented here. The format follows
 - A unit test checks the published file list and the engine ranges, and CI runs the
   mutation check and static checks.
 
-## [0.3.4]
+## [0.3.4] - 2026-12-19
 
 ### Fixed
 - A result large enough for DeepSeek Harness's own retention policy is replaced
@@ -39,7 +39,7 @@ All notable changes to this plugin are documented here. The format follows
   the tool's own result first. A listener a user adds on the same event now sees
   the pointer rather than the original text.
 
-## [0.3.3]
+## [0.3.3] - 2026-12-19
 
 ### Changed
 - `context-mode` dependency 2.2.21 → 2.2.22. The hook contract is unchanged
@@ -48,7 +48,7 @@ All notable changes to this plugin are documented here. The format follows
   opens as-is, with no migration. A pointer for a command over 256 B no longer echoes
   the command; it names the ordered read instead.
 
-## [0.3.2]
+## [0.3.2] - 2026-12-18
 
 ### Changed
 - `context-mode` dependency 2.2.20 → 2.2.21. The hook contract is unchanged
@@ -61,7 +61,7 @@ All notable changes to this plugin are documented here. The format follows
   batch shape lost the `tools/call` reply; the live plugin was never affected.
   The mutation guard follows the new call text.
 
-## [0.3.1]
+## [0.3.1] - 2026-12-16
 
 ### Fixed
 - A compaction that failed no longer produces a resume note: DSH appends
@@ -79,7 +79,7 @@ All notable changes to this plugin are documented here. The format follows
   ranged read it points to still goes through, and for the server finding what
   the hook stored across a real MCP session. The mutation check covers each.
 
-## [0.3.0]
+## [0.3.0] - 2026-12-16
 
 ### Changed
 - `context-mode` dependency 2.2.17 → 2.2.20. The hook contract is unchanged
@@ -96,7 +96,7 @@ All notable changes to this plugin are documented here. The format follows
   and one that an agent-scoped dispatch still reaches the gate. Both were gaps
   that would have let a silent regression through.
 
-## [0.2.0]
+## [0.2.0] - 2026-12-14
 
 ### Fixed
 - The session start note could arrive after the first turn had already claimed
@@ -128,7 +128,7 @@ All notable changes to this plugin are documented here. The format follows
   injector frames its own, so the model reads it as host context rather than as
   something the user asked for.
 
-## [0.1.1]
+## [0.1.1] - 2026-12-13
 
 ### Fixed
 - Tool interception on DeepSeek Harness 0.3.0. DSH 0.3.0 dispatches
@@ -143,7 +143,7 @@ All notable changes to this plugin are documented here. The format follows
 - A unit test asserting every event listener is registered global, so a future
   edit cannot quietly drop it.
 
-## [0.1.0]
+## [0.1.0] - 2026-12-13
 
 ### Added
 - Initial release. Runs the published `context-mode` npm package **unmodified**
