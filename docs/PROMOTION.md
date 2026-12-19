@@ -41,7 +41,7 @@ No global context-mode install and no `node` on PATH needed — the package ship
 ## Compatibility & tests
 
 - Tested on **DSH 0.2.2, 0.3.0, 0.3.0-rc.2 and 0.3.0-rc.4**. On 0.3.0 the tool events are dispatched through an agent scope; the plugin registers global listeners so the gate and replacement still fire. Verified live: a 232 KB unranged read is denied, and a 43 KB command result becomes a pointer that `ctx_search` reads back.
-- Depends on **context-mode 2.2.21**; Dependabot follows upstream releases, and a daily CI job tests the suite against whatever upstream published since.
+- Depends on **context-mode 2.2.22**; Dependabot follows upstream releases, and a daily CI job tests the suite against whatever upstream published since.
 - **49 unit + integration tests** (integration runs the real context-mode hook, including a hook-to-server round trip) and a **16-check end-to-end** test that packs the plugin and installs it with the real `dsh` CLI. CI runs on Linux, Windows and macOS.
 
 ## Honest limits
@@ -73,7 +73,7 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
 
 安装：`dsh plugin add dsh-context-mode-pure`，然后在 profile 的 `cordis.patch.yml` 里设置 `projectRoot`（你的工作目录）和 `storageDir`（见上方示例）。无需全局安装 context-mode，也无需 PATH 上有 node；索引独立保存在 `~/.dsh/context-mode`，不影响你为其他工具装的 context-mode。
 
-已在 **DSH 0.2.2、0.3.0、0.3.0-rc.2 与 0.3.0-rc.4** 上测试，依赖 **context-mode 2.2.21**；49 个单元+集成测试（含 hook 到 server 的往返）、16 项端到端检查，CI 覆盖 Linux、Windows 与 macOS。已知限制：`ctx_search` 匹配不到两字中文词（按原文词组搜，或用指引给出的搜索命令）；`ctx_resume` 在 DSH 下可能返回空——记录确实存在（`ctx_stats` 能数到），只是 DSH 尚未把 session id 传给 MCP server，恢复时读不到。
+已在 **DSH 0.2.2、0.3.0、0.3.0-rc.2 与 0.3.0-rc.4** 上测试，依赖 **context-mode 2.2.22**；49 个单元+集成测试（含 hook 到 server 的往返）、16 项端到端检查，CI 覆盖 Linux、Windows 与 macOS。已知限制：`ctx_search` 匹配不到两字中文词（按原文词组搜，或用指引给出的搜索命令）；`ctx_resume` 在 DSH 下可能返回空——记录确实存在（`ctx_stats` 能数到），只是 DSH 尚未把 session id 传给 MCP server，恢复时读不到。
 
 仓库与文档见上方链接。许可证：插件 MIT，context-mode 为 Elastic License 2.0。
 

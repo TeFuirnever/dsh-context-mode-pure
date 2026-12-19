@@ -4,6 +4,15 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.3.3]
+
+### Changed
+- `context-mode` dependency 2.2.21 → 2.2.22. The hook contract is unchanged
+  (`src/adapters/claude-code.ts` and `src/core/project/resolve.ts` have no commits
+  between the two tags), and the store schema stays 11: a store written by 2.2.21
+  opens as-is, with no migration. A pointer for a command over 256 B no longer echoes
+  the command; it names the ordered read instead.
+
 ## [0.3.2]
 
 ### Changed
@@ -116,6 +125,7 @@ All notable changes to this plugin are documented here. The format follows
   CLI; CI on Linux and Windows.
 - Declared support for DeepSeek Harness 0.2.2 and 0.3.0.
 
+[0.3.3]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.3
 [0.3.2]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.2
 [0.3.1]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.1
 [0.3.0]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.0
