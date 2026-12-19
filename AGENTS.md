@@ -24,6 +24,17 @@ needs before changing anything are short; the reasons behind them are in
 - **The store is this plugin's own** (`storageDir`, under the DSH home). The hook
   and the MCP server row must agree on `projectRoot` and `storageDir`, or a stored
   pointer names an entry `ctx_search` never sees.
+- **The result listener is registered without `prepend`.** DSH's retention policy
+  prepends `tools/post-execute` and rewrites a large result; a prepended listener
+  here would settle after that and pass the window through instead of a pointer.
+- **The hook's environment is this process's minus Claude Code's variables.**
+  `CLAUDE_PROJECT_DIR`, `CLAUDE_PID` and `CLAUDE_CODE_SESSION_ID` are dropped, or
+  upstream resolves a project the MCP server never reads.
+- **A hook failure passes through; a user's refusal stands.** A refusal whose reason
+  says `the hook failed (` is logged and the call runs.
+- **The plugin sends the user's text and judges the user's calls.** The prompt hook
+  sends user-sourced messages without whole `<system-reminder>` blocks; a call with
+  a `parent` (a PTC program's) is left alone.
 
 ## Verify
 
