@@ -283,7 +283,8 @@ async function gate(runtime, exec) {
 }
 
 async function replaceResult(runtime, exec, result, next) {
-  // Prepend so next() settles first: the hook judges what the model would receive.
+  // The hook judges the tool's own result. The listener is registered without
+  // prepend (see apply), so DSH's retention policy has not rewritten it yet.
   const decision = await next()
   // A value replacement carries no text to map; leave it alone.
   if (decision.kind !== 'accept' || decision.value !== undefined || !judged(exec)) return decision
@@ -411,5 +412,11 @@ export function apply(ctx, config) {
       return { ...downstream, messages: [...downstream.messages, context] }
     }, { global: true })
   }
-  ctx.on('tools/post-execute', (exec, result, next) => replaceResult(runtime, exec, result, next), { global: true, prepend: true })
+  // global for the same reason as the other waterfalls. Not prepended on purpose:
+  // DSH's spill-policy prepends tools/post-execute and rewrites a result over its
+  // inline budget into a window and a notice. A prepended listener here settled
+  // after that rewrite, found none of the tool's own text and passed the window
+  // through instead of a pointer. Registered last, this one sees the tool's own
+  // result first.
+  ctx.on('tools/post-execute', (exec, result, next) => replaceResult(runtime, exec, result, next), { global: true })
 }

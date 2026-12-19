@@ -18,11 +18,19 @@ const mutations = [
   {
     file: 'index.js',
     name: 'drop global from the tool listeners',
-    // `global: true` is matched with whatever follows it, so the listener that also
-    // passes `prepend` is mutated like the rest rather than skipped.
+    // Every listener's options are matched, so one mutation covers them all.
     from: /, \{ global: true(, prepend: true)? \}/g,
     to: '',
     expect: /agent-scoped carrier|stored result/,
+  },
+  {
+    // Prepending the result listener puts it outside DSH's retention policy, which
+    // rewrites a large result before the plugin can find its own text.
+    file: 'index.js',
+    name: 'prepend the result listener',
+    from: 'replaceResult(runtime, exec, result, next), { global: true })',
+    to: 'replaceResult(runtime, exec, result, next), { global: true, prepend: true })',
+    expect: /not prepended/,
   },
   {
     file: 'index.js',

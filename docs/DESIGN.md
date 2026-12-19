@@ -237,6 +237,25 @@ quietly drop it. The integration tests call the gate and replacement directly an
 so did not catch this; only running the plugin inside DSH 0.3.0 reveals it, which
 is why the release check after a DSH upgrade must include a live large-output run.
 
+## The result listener is not prepended
+
+`tools/post-execute` is registered with `{ global: true }` and without `prepend`.
+DSH's `spill-policy` prepends the same event and rewrites a result over its inline
+budget (`maxInlineTokens`, 12500 in the shipped base, about 50,000 characters at
+four characters a token) into a head window, a tail window and an omission notice.
+A prepended listener in the plugin settled after that rewrite, and its rule for
+finding the tool's own text — an exact match against the settled content — then
+matched nothing, so the window reached the model instead of a pointer. Measured on
+DSH 0.3.0-rc.4: 49,893 bytes were still replaced, 59,893 bytes were not.
+
+Registered without `prepend`, the plugin sees the tool's own result before the
+retention policy does and replaces it there. A listener a user adds on the same
+event now sees the pointer rather than the original text. The ones DSH ships do not
+depend on the original text of a shell result: the retention policy only bounds it,
+the repeat-tool reminder counts calls, and the grep and glob formatting reads the
+structured value. A unit test asserts the option, and the mutation check removes it
+in turn.
+
 ## Cross-platform coverage
 
 The plugin runtime is platform-neutral by construction: plain ESM JavaScript,

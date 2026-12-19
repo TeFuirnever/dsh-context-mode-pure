@@ -209,8 +209,18 @@ test('apply publishes the upstream location, the store and the settings for the 
 
 test('apply registers the adapter, the gate and the session-start note', () => {
   const { handlers } = handlersFor()
-  assert.deepEqual(handlers.find(handler => handler.name === 'tools/post-execute').options, { global: true, prepend: true })
+  assert.deepEqual(handlers.find(handler => handler.name === 'tools/post-execute').options, { global: true })
   assert.deepEqual(handlers.map(handler => handler.name), ['agent/created', 'agent/disposed', 'session/event', 'tools/pre-execute', 'agent/pre-step', 'tools/post-execute'])
+})
+
+test('the result listener is not prepended, so a policy that rewrites the text cannot hide it', () => {
+  // DSH's spill-policy prepends tools/post-execute and rewrites a result over its
+  // inline budget into a window and a notice. A prepended listener here settles after
+  // that rewrite, finds none of the tool's own text and passes the window through
+  // instead of a pointer.
+  const { handlers } = handlersFor()
+  const result = handlers.find(handler => handler.name === 'tools/post-execute')
+  assert.equal(result.options?.prepend, undefined)
 })
 
 test('every listener is global so DSH 0.3.0 agent-scoped dispatch still reaches it', () => {

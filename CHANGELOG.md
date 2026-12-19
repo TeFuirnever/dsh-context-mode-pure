@@ -4,6 +4,18 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.3.4]
+
+### Fixed
+- A result large enough for DeepSeek Harness's own retention policy is replaced
+  again. `spill-policy` prepends `tools/post-execute` and rewrites a result over its
+  inline budget (12500 tokens, about 50,000 characters) into a window and an
+  omission notice; the plugin's listener was prepended too, settled after that
+  rewrite and no longer found the tool's own text, so the window reached the model
+  instead of a pointer. The listener is now registered without `prepend` and sees
+  the tool's own result first. A listener a user adds on the same event now sees
+  the pointer rather than the original text.
+
 ## [0.3.3]
 
 ### Changed
@@ -125,6 +137,7 @@ All notable changes to this plugin are documented here. The format follows
   CLI; CI on Linux and Windows.
 - Declared support for DeepSeek Harness 0.2.2 and 0.3.0.
 
+[0.3.4]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.4
 [0.3.3]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.3
 [0.3.2]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.2
 [0.3.1]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.1
