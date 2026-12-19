@@ -46,9 +46,13 @@ npm run test:mutation # breaks guarded behaviours in turn; each must turn the su
 1. Bump `version` in `package.json` (and `package-lock.json`).
 2. Add a `CHANGELOG.md` entry.
 3. `npm test` and `npm run test:e2e` green.
-4. `npm publish`. It answers `202 Accepted` and stages the version; poll the
-   registry until the new version appears (a few minutes). Do **not** publish again
-   meanwhile — a second attempt fails with `409` against the staged version.
+4. `npm publish --registry https://registry.npmjs.org`. A mirror configured as the
+   default registry is fine for installing, but the package is published to
+   npmjs.org and the auth token is scoped to that registry. The registry answers
+   that the package is being processed; poll it until the new version appears (a
+   minute or two) with `npm view dsh-context-mode-pure version --registry
+   https://registry.npmjs.org`. Do **not** publish again meanwhile — a second
+   attempt fails against the version that is being staged.
 5. Tag `vX.Y.Z` at the commit that was published, create a GitHub Release for it
    and mark it Latest. Check that `package.json`, the top `CHANGELOG.md` heading,
    the tag, the Release and npm's `latest` all name the same version.
