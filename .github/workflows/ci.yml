@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   test:
-    name: Unit and integration tests
+    name: Unit and integration tests (Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     # A hung test or a stalled install is cut off instead of holding a runner for hours.
     timeout-minutes: 15
@@ -30,15 +30,22 @@ jobs:
       matrix:
         # The plugin is used on Windows, Linux and macOS; path handling differs.
         os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['24']
+        include:
+          # Node 26 is the next runtime DSH may embed. One leg on Linux shows early
+          # whether the dependency and this plugin still run on it, without paying
+          # for the whole matrix twice.
+          - os: ubuntu-latest
+            node: '26'
     steps:
       # Pinned to the exact releases DeepSeek Harness pins in its own workflows:
       # a floating tag can change what the same commit's run does.
       - uses: actions/checkout@v7.0.1
 
-      # context-mode requires Node 24.15 or newer.
+      # context-mode requires Node 24.15 or newer; the extra leg runs the next major.
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: '24'
+          node-version: ${{ matrix.node }}
           registry-url: 'https://registry.npmjs.org'
 
       # The lockfile resolves through a mirror that is close to the machine it was
@@ -66,9 +73,10 @@ jobs:
         run: npm test
 
       # Each guarded behaviour is removed in turn and the suite must go red. The
-      # check rewrites files and re-runs the suite, so it runs once per commit.
+      # check rewrites files and re-runs the suite, so it runs once per commit, on
+      # the Node version the plugin ships against.
       - name: Mutation check
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.node == '24'
         run: npm run test:mutation
 
       # `npm pack` runs the tests first through prepack, so a broken build cannot be packed.
