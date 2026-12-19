@@ -18,8 +18,9 @@ const mutations = [
   {
     file: 'index.js',
     name: 'drop global from the tool listeners',
-    // Every listener's options are matched, so one mutation covers them all.
-    from: /, \{ global: true(, prepend: true)? \}/g,
+    // Every listener registers exactly `{ global: true }`; if one ever needs another
+    // option, add it here so this mutation still covers it.
+    from: /, \{ global: true \}/g,
     to: '',
     expect: /agent-scoped carrier|stored result/,
   },

@@ -148,7 +148,6 @@ def context_saved(lang):
     text(d, (60, 100), t["subtitle"], SANS(23), MUTE)
 
     # two panels
-    panel_top, panel_bot = 170, 700
     bar_max_h = 360
     # left: without
     lx0, lx1 = 90, 560
