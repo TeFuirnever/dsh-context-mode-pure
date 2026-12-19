@@ -15,7 +15,7 @@
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 export const name = 'context-mode'
 export const inject = ['tools']
@@ -26,6 +26,20 @@ const DSH_PREFIX = `mcp__${SERVER_NAME}__`
 const HOOK_TIMEOUT_MS = 10_000
 const STDERR_HEAD = 400
 const LOG_PREFIX = 'context-mode:'
+// The line upstream appends to a deny when the hook itself failed (D-HNE-GUARD-1).
+const HOOK_FAILED = 'the hook failed ('
+// Claude Code's own variables would make upstream resolve a project, a host or a
+// session that are not the ones this plugin configured: the claude-code row reads
+// its project from CLAUDE_PROJECT_DIR before the payload's cwd, and CLAUDE_PID and
+// CLAUDE_CODE_SESSION_ID name a host process and a session DSH does not have.
+const HOST_ENV = ['CLAUDE_PROJECT_DIR', 'CLAUDE_PID', 'CLAUDE_CODE_SESSION_ID']
+
+/** The hook's environment: this process's, plus the store, minus Claude Code's variables. */
+export function hookEnv(storageDir) {
+  const env = { ...process.env, CONTEXT_MODE_DATA_DIR: storageDir }
+  for (const name of HOST_ENV) delete env[name]
+  return env
+}
 
 // Each codec sends the fields upstream reads for that tool; the payload builder
 // adds is_error, the one field a failed call needs beyond them.
@@ -89,10 +103,6 @@ export function locateUpstream(from, stopAt) {
     }
     dir = parent
   }
-}
-
-function dirname(filePath) {
-  return filePath.slice(0, Math.max(filePath.lastIndexOf('\\'), filePath.lastIndexOf('/')))
 }
 
 export function normalizeConfig(config = {}) {
@@ -171,8 +181,9 @@ export function buildPostPayload(exec, text, projectRoot, args, isError = false)
   return envelope(exec.agent, projectRoot, 'PostToolUse', {
     tool_name: codec.hook,
     tool_input: codec.input(args),
-    // The call's own id, so upstream keeps this row tied to the call: a subagent
-    // call is labelled by it, and a lost bet is recorded against it.
+    // The call's own id, so upstream keeps this row tied to the call and records a
+    // lost bet against the right one. Labelling a call as a subagent's takes
+    // agent_id, which this plugin does not send.
     ...exec.callId === undefined ? {} : { tool_use_id: exec.callId },
     // Upstream reads is_error off the response itself, so a failed call lands in
     // the journal as an error and still goes through the replacement. The
@@ -224,7 +235,7 @@ function runHook(runtime, payload, signal) {
     if (signal?.aborted) { resolve(undefined); return }
     // The hook writes to the same store the MCP server reads, and nowhere else.
     const child = spawn(process.execPath, [hookPath, '--agent', 'claude-code'], {
-      env: { ...process.env, CONTEXT_MODE_DATA_DIR: storageDir },
+      env: hookEnv(storageDir),
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     let stdout = ''
@@ -271,7 +282,9 @@ function runHook(runtime, payload, signal) {
   })
 }
 
-const judged = exec => codecFor(exec.name) !== undefined && exec.agent !== undefined
+// A call a PTC program made is the program's data, not the conversation's: its
+// result goes to the program, and only the dispatch log is shaped for a reader.
+const judged = exec => codecFor(exec.name) !== undefined && exec.agent !== undefined && exec.parent === undefined
 
 async function gate(runtime, exec) {
   if (!judged(exec)) return undefined
@@ -279,6 +292,14 @@ async function gate(runtime, exec) {
   const output = reply?.hookSpecificOutput
   const decision = output?.permissionDecision
   if ((decision !== 'deny' && decision !== 'ask') || typeof output.permissionDecisionReason !== 'string') return undefined
+  // Upstream answers its own internal failure with a valid deny for every call that
+  // could flood the context ("... the hook failed (stage). Fix: run ctx_doctor.").
+  // That is a hook failure like any other: this plugin stores context, it does not
+  // decide what the user may run, so the call passes through and the cause is logged.
+  if (output.permissionDecisionReason.includes(HOOK_FAILED)) {
+    runtime.logger.warn(`${LOG_PREFIX} the hook reported an internal failure, passing through: ${output.permissionDecisionReason.trim()}`)
+    return undefined
+  }
   return { kind: decision, reason: rewriteToolNames(output.permissionDecisionReason) }
 }
 
@@ -328,8 +349,29 @@ async function injectStartNote(runtime, agent, source, signal) {
   if (context !== undefined) agent.inject(context)
 }
 
+/** True for one whole host reminder block: upstream keeps such text as a host message, not a prompt. */
+const isReminder = text => {
+  const trimmed = text.trim()
+  return trimmed.startsWith('<system-reminder>') && trimmed.endsWith('</system-reminder>')
+}
+
+/**
+ * The text the user sent this step. The batch also holds what was injected into it
+ * (host reminders, tool contexts, this plugin's own notes); upstream would journal
+ * all of it as the prompt and rank recall on it, so only user messages are sent and
+ * whole reminder blocks are left out.
+ */
+export function promptText(messages) {
+  return messages
+    .filter(message => message.source?.kind === 'user')
+    .flatMap(message => message.content ?? [])
+    .filter(block => block.type === 'text' && !isReminder(block.text))
+    .map(block => block.text)
+    .join('\n')
+}
+
 async function promptContext(runtime, agent, messages, signal) {
-  const text = messages.flatMap(message => message.content ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n')
+  const text = promptText(messages)
   if (text === '') return undefined
   return contextFrom(runtime, buildPromptPayload(agent, text, runtime.projectRoot), signal)
 }

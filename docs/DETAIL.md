@@ -79,7 +79,7 @@ neither one can break the other.
 | `storageDir` | `dshHomePath('context-mode')` | Where the index is kept. Leave it as shipped. |
 | `sessionStart` | `true` | Tell the model about `ctx_resume` when a session starts. |
 | `preToolUse` | `true` | Refuse reads above context-mode's one-read limit. |
-| `userPromptSubmit` | `true` | Send the turn's text to context-mode, which records the prompt in its journal for `ctx_resume`. |
+| `userPromptSubmit` | `true` | Send the text the user sent this turn to context-mode, which records the prompt in its journal for `ctx_resume`. |
 | `compaction` | `true` | Tell context-mode when DSH finishes compacting, so it can offer the state it kept. Needs `sessionStart`. |
 
 To change a setting, edit the same entry in `cordis.patch.yml`. Settings placed
@@ -91,6 +91,10 @@ settings as a whole, keep every setting you still want, including `storageDir`.
 The plugin never blocks your work because context-mode failed. If its hook cannot
 run, times out or returns something unreadable, the tool result is passed through
 unchanged and a warning that starts with `context-mode:` names the cause.
+
+The same holds when the hook reports its own failure as a refusal (`the hook failed
+(…)`): the call passes through and the warning names the cause. A refusal that comes
+from a deny rule you wrote still stands.
 
 `ctx_resume` may come back empty even after a long session. The hook writes its
 journal rows under your DSH session id, while `ctx_resume` reads the MCP server's

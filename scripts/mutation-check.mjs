@@ -36,8 +36,8 @@ const mutations = [
   {
     file: 'index.js',
     name: 'drop CONTEXT_MODE_DATA_DIR from the hook env',
-    from: /env: \{ \.\.\.process\.env, CONTEXT_MODE_DATA_DIR: storageDir \}/g,
-    to: 'env: { ...process.env }',
+    from: 'const env = { ...process.env, CONTEXT_MODE_DATA_DIR: storageDir }',
+    to: 'const env = { ...process.env }',
     expect: /stored result/,
   },
   {
@@ -67,6 +67,38 @@ const mutations = [
     from: /\.\.\.exec\.callId === undefined \? \{\} : \{ tool_use_id: exec\.callId \},\n/g,
     to: '',
     expect: /call carries its id/,
+  },
+  {
+    // Claude Code's own variables would make the hook resolve a project the MCP
+    // server does not read, and the pointer would name a store ctx_search cannot open.
+    file: 'index.js',
+    name: "let the hook inherit Claude Code's variables",
+    from: 'env: hookEnv(storageDir),',
+    to: 'env: { ...process.env, CONTEXT_MODE_DATA_DIR: storageDir },',
+    expect: /does not inherit Claude Code/,
+  },
+  {
+    // Upstream answers its own failure with a valid deny; passing it on locks every
+    // shell call until the store is fixed.
+    file: 'index.js',
+    name: "pass the hook's own failure on as a denial",
+    from: 'if (output.permissionDecisionReason.includes(HOOK_FAILED)) {',
+    to: 'if (false) {',
+    expect: /own failure is not a denial|internal failure passes through/,
+  },
+  {
+    file: 'index.js',
+    name: 'record injected messages as the prompt',
+    from: ".filter(message => message.source?.kind === 'user')",
+    to: '',
+    expect: /user's own text/,
+  },
+  {
+    file: 'index.js',
+    name: 'judge a call a PTC program made',
+    from: ' && exec.parent === undefined',
+    to: '',
+    expect: /PTC program/,
   },
 ]
 

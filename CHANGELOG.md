@@ -4,6 +4,29 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.3.5]
+
+### Fixed
+- A hook failure upstream reports as a refusal no longer blocks the call. When a
+  stage of the hook fails, upstream answers with a valid deny for every call that
+  could flood the context (`the hook failed (stage)`); the gate now passes that
+  through with a warning, as it does for a hook that exits non-zero or times out.
+  A refusal that comes from a deny rule you wrote still stands.
+- The hook no longer inherits `CLAUDE_PROJECT_DIR`, `CLAUDE_PID` or
+  `CLAUDE_CODE_SESSION_ID`. Upstream's claude-code row reads its project from
+  `CLAUDE_PROJECT_DIR` before the payload's `cwd`, so an inherited value pointed the
+  hook at a store the MCP server never reads.
+- The prompt hook sends only the text the user sent. A step's batch also holds
+  injected context (host reminders, tool contexts, this plugin's own notes), which
+  upstream journaled as the prompt and ranked recall on.
+- A call a PTC program made is left alone: its result goes to the program, and only
+  the dispatch log is shaped for a reader.
+
+### Changed
+- `engines.node` names the Node context-mode requires (`>=24.15.0`).
+- A unit test checks the published file list and the engine ranges, and CI runs the
+  mutation check and static checks.
+
 ## [0.3.4]
 
 ### Fixed
@@ -137,6 +160,7 @@ All notable changes to this plugin are documented here. The format follows
   CLI; CI on Linux and Windows.
 - Declared support for DeepSeek Harness 0.2.2 and 0.3.0.
 
+[0.3.5]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.5
 [0.3.4]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.4
 [0.3.3]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.3
 [0.3.2]: https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.2

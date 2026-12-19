@@ -315,7 +315,7 @@ test('integration: the prompt hook adds upstream context and leaves the turn alo
       process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: 'recalled' } }))
     })
   `) })
-  const message = { content: [{ type: 'text', text: 'what changed?' }] }
+  const message = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'what changed?' }] }
   const turn = { kind: 'enter', messages: [message] }
   const decision = await handlers['agent/pre-step']({ agent, messages: [message] }, async () => turn)
   assert.equal(decision.messages.length, 2)
@@ -530,4 +530,94 @@ test('integration: two agents on one session each get the compaction note', { sk
   await until(() => injected.length > notes)
   // Disposing one agent of a session must not evict the other.
   assert.deepEqual(injected.slice(notes).map(([who]) => who), ['second'])
+})
+
+test('integration: a call a PTC program made is left alone', { skip: !available }, async () => {
+  // The stand-in denies everything, so a hook run would show: the program's own
+  // data goes to the program, and only the dispatch log is shaped for a reader.
+  const { handlers } = harness({ hookPath: standInReply({ hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'must not reach a sub-call' }) })
+  const sub = bash('it-sub', { parent: { token: {}, host: {} } })
+  const allow = { kind: 'allow' }
+  assert.equal(await handlers['tools/pre-execute'](sub, async () => allow), allow)
+  const original = { kind: 'accept' }
+  assert.equal(await handlers['tools/post-execute'](sub, textResult(bigText), async () => original), original)
+})
+
+test("integration: the hook's own failure is not a denial", { skip: !available }, async () => {
+  const { handlers, warnings } = harness({ hookPath: standInReply({
+    hookEventName: 'PreToolUse', permissionDecision: 'deny',
+    permissionDecisionReason: 'Call ctx_execute instead.\ncontext-mode: the hook failed (store: database is locked). Fix: run mcp__plugin_context-mode_context-mode__ctx_doctor.',
+  }) })
+  const allow = { kind: 'allow' }
+  assert.equal(await handlers['tools/pre-execute'](bash('it-hook-failed'), async () => allow), allow)
+  assert.match(warnings.at(-1), /internal failure, passing through/)
+  assert.match(warnings.at(-1), /the hook failed \(store/)
+  // A denial that is not the hook's failure still stands.
+  const policy = harness({ hookPath: standInReply({ hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'Blocked by security policy: matches deny pattern rm' }) })
+  assert.equal((await policy.handlers['tools/pre-execute'](bash('it-policy'), async () => allow)).kind, 'deny')
+})
+
+test("integration: the real hook's internal failure passes through", { skip: !available }, async () => {
+  // Upstream's test seam makes one stage throw, which is how it answers a broken
+  // hook in production: a valid deny for every call that could flood the context.
+  const { handlers, warnings } = harness()
+  const allow = { kind: 'allow' }
+  process.env.CM_HOOK_FAULT = 'decode'
+  try {
+    assert.equal(await handlers['tools/pre-execute'](bash('it-fault'), async () => allow), allow)
+  } finally { delete process.env.CM_HOOK_FAULT }
+  assert.match(warnings.at(-1), /internal failure, passing through/)
+  assert.match(warnings.at(-1), /the hook failed \(/)
+})
+
+test("integration: the hook does not inherit Claude Code's own variables", { skip: !available }, async () => {
+  const { handlers } = harness({ hookPath: standIn(`
+    let raw = ''
+    process.stdin.on('data', chunk => { raw += chunk })
+    process.stdin.on('end', () => {
+      const seen = JSON.parse(raw)
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: JSON.stringify({
+        project: process.env.CLAUDE_PROJECT_DIR ?? null,
+        pid: process.env.CLAUDE_PID ?? null,
+        session: process.env.CLAUDE_CODE_SESSION_ID ?? null,
+        store: process.env.CONTEXT_MODE_DATA_DIR ?? null,
+        cwd: seen.cwd ?? null,
+      }) } }))
+    })
+  `) })
+  const names = ['CLAUDE_PROJECT_DIR', 'CLAUDE_PID', 'CLAUDE_CODE_SESSION_ID']
+  const saved = names.map(name => [name, process.env[name]])
+  try {
+    process.env.CLAUDE_PROJECT_DIR = join(store, 'elsewhere')
+    process.env.CLAUDE_PID = '4242'
+    process.env.CLAUDE_CODE_SESSION_ID = 'cc-session'
+    const decision = await handlers['tools/pre-execute'](bash('it-env'), async () => ({ kind: 'allow' }))
+    assert.deepEqual(JSON.parse(decision.reason), { project: null, pid: null, session: null, store, cwd: store })
+  } finally {
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  }
+})
+
+test("integration: only the user's own text is recorded as the prompt", { skip: !available }, async () => {
+  const { handlers } = harness({ hookPath: standIn(`
+    let raw = ''
+    process.stdin.on('data', chunk => { raw += chunk })
+    process.stdin.on('end', () => {
+      const seen = JSON.parse(raw).prompt
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: JSON.stringify(seen) } }))
+    })
+  `) })
+  const user = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'what changed?' }] }
+  const note = { role: 'user', source: { kind: 'context-mode' }, content: [{ type: 'text', text: '<system-reminder>\nctx_resume is available\n</system-reminder>' }] }
+  const toolContext = { role: 'user', source: { kind: 'ptc-mode' }, content: [{ type: 'text', text: 'tool note' }] }
+  const batch = [user, note, toolContext]
+  const turn = { kind: 'enter', messages: batch }
+  const decision = await handlers['agent/pre-step']({ agent, messages: batch }, async () => turn)
+  assert.equal(decision.messages.at(-1).content[0].text, '<system-reminder>\n"what changed?"\n</system-reminder>')
+  // A step that carries only injected context sends no prompt at all.
+  const quiet = { kind: 'enter', messages: [note, toolContext] }
+  assert.equal(await handlers['agent/pre-step']({ agent, messages: [note, toolContext] }, async () => quiet), quiet)
 })

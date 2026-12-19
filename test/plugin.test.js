@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
-  apply, buildPostPayload, buildPrePayload, buildPromptPayload, buildStartPayload, codecFor, locateUpstream, normalizeConfig,
-  ownTextIndices, replacedDecision, resolveArgs, rewriteToolNames,
+  apply, buildPostPayload, buildPrePayload, buildPromptPayload, buildStartPayload, codecFor, hookEnv, locateUpstream,
+  normalizeConfig, ownTextIndices, promptText, replacedDecision, resolveArgs, rewriteToolNames,
 } from '../index.js'
 
 // Built with resolve() so each is absolute on the system running the tests:
@@ -99,8 +100,8 @@ test('a failed call carries is_error so upstream records it as one', () => {
 test('a call carries its id so upstream can tie the row to the call', () => {
   const args = { command: 'ls' }
   const exec = { name: 'pwsh', arguments: args, agent, callId: 'call-7' }
-  // Upstream reads tool_use_id to label a subagent call and to record a lost bet
-  // against the call; without it both fall back to a hash of the command.
+  // Upstream reads tool_use_id to tie the row to the call and to record a lost bet
+  // against the right one; without it the row's key falls back to a hash of the command.
   assert.equal(buildPostPayload(exec, 'out', projectRoot, args).tool_use_id, 'call-7')
   assert.equal(buildPrePayload(exec, projectRoot, args).tool_use_id, 'call-7')
   // A call without an id sends no field rather than an empty one.
@@ -196,6 +197,60 @@ test('resolveArgs leaves absolute paths, other tools and missing services alone'
   const noDirectory = { file_path: 'a.txt' }
   const runtime = { fs: { resolve: () => { throw new Error('must not resolve without a directory') } }, workingDirectory: { get: () => null } }
   assert.equal(await resolveArgs(runtime, { name: 'read', arguments: noDirectory, agent }), noDirectory)
+})
+
+test("hookEnv keeps the store and drops Claude Code's own variables", () => {
+  const names = ['CLAUDE_PROJECT_DIR', 'CLAUDE_PID', 'CLAUDE_CODE_SESSION_ID']
+  const saved = names.map(name => [name, process.env[name]])
+  try {
+    process.env.CLAUDE_PROJECT_DIR = resolve('/somewhere/else')
+    process.env.CLAUDE_PID = '4242'
+    process.env.CLAUDE_CODE_SESSION_ID = 'cc-session'
+    process.env.DSH_TEST_KEPT = 'kept'
+    const env = hookEnv(storageDir)
+    assert.equal(env.CONTEXT_MODE_DATA_DIR, storageDir)
+    for (const name of names) assert.equal(env[name], undefined, `${name} must not reach the hook`)
+    assert.equal(env.DSH_TEST_KEPT, 'kept')
+  } finally {
+    delete process.env.DSH_TEST_KEPT
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+  }
+})
+
+test("promptText keeps the user's own text and leaves injected messages out", () => {
+  const user = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'what changed?' }] }
+  const note = { role: 'user', source: { kind: 'context-mode' }, content: [{ type: 'text', text: '<system-reminder>\nctx_resume is available\n</system-reminder>' }] }
+  const toolContext = { role: 'user', source: { kind: 'ptc-mode' }, content: [{ type: 'text', text: 'tool note' }] }
+  assert.equal(promptText([user, note, toolContext]), 'what changed?')
+  assert.equal(promptText([note, toolContext]), '')
+  assert.equal(promptText([]), '')
+  // A whole reminder block inside a user message is a host message upstream, not a prompt.
+  const withReminder = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'look at this' }, { type: 'text', text: '<system-reminder>\ntime\n</system-reminder>' }, { type: 'image' }] }
+  assert.equal(promptText([withReminder]), 'look at this')
+  // Two user messages in one step are both the user's.
+  assert.equal(promptText([user, { ...user, content: [{ type: 'text', text: 'and this' }] }]), 'what changed?\nand this')
+})
+
+test('every file the package publishes exists, and the manifest names its engine ranges', () => {
+  // The end-to-end check looks for these in the installed copy; this runs everywhere.
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  for (const entry of manifest.files) {
+    if (entry.endsWith('/*.json')) {
+      const names = readdirSync(join(root, dirname(entry))).filter(name => name.endsWith('.json'))
+      assert.ok(names.length > 0, `${entry} matches nothing`)
+      continue
+    }
+    assert.ok(existsSync(join(root, entry)), `${entry} is listed in files but missing`)
+  }
+  for (const always of ['package.json', 'README.md', 'LICENSE', 'locale/en.json', 'locale/zh.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
+    assert.ok(existsSync(join(root, always)), `${always} is missing`)
+  }
+  assert.match(manifest.engines.dsh, /\d+\.\d+\.\d+/)
+  assert.match(manifest.engines.node, />=\d+\.\d+\.\d+/)
 })
 
 test('apply publishes the upstream location, the store and the settings for the server row', () => {

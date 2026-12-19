@@ -192,6 +192,11 @@ therefore better made through it.
 indexed, so there is nothing to search for them. A search that finds nothing
 because nothing was stored says nothing about search.
 
+**The store is upstream's, retention included.** Upstream ages out sessions nobody
+has touched for 30 days and caps a project at 500 MB, deleting the coldest sessions
+first even while a server is running. This plugin's index is an ordinary
+context-mode store, so the same rules apply to it.
+
 ## Relation to `dsh-context-mode` on npm
 
 A package of that name already exists on npm (`0.5.3`, September 2026, by another
@@ -255,6 +260,40 @@ depend on the original text of a shell result: the retention policy only bounds 
 the repeat-tool reminder counts calls, and the grep and glob formatting reads the
 structured value. A unit test asserts the option, and the mutation check removes it
 in turn.
+
+The position depends on load order, which the profile fixes: base rows apply before
+profile bundles, so the retention policy's prepended listener is outside this one. A
+listener added later without `prepend` would sit inside it; if such a listener
+rewrote the text, the plugin would find none of its own and pass the result through.
+
+## What the plugin refuses to carry
+
+Four things a hook run could pick up are kept out of it, each because carrying them
+would break an invariant the plugin states elsewhere.
+
+**The hook's own failure is not a denial.** When a stage of upstream's hook fails,
+upstream answers with a valid deny for every call that could flood the context
+(`the hook failed (stage). Fix: run ctx_doctor.`). The gate passes such a denial
+through with a warning, as it does for a hook that exits non-zero or times out: a
+store this plugin cannot write must not lock the user's shell and file reads. A
+denial that is not a hook failure — a user's deny rule, an unreadable policy — still
+stands.
+
+**Claude Code's variables are not the hook's.** The hook is started with this
+process's environment minus `CLAUDE_PROJECT_DIR`, `CLAUDE_PID` and
+`CLAUDE_CODE_SESSION_ID`. Upstream's claude-code row reads its project from
+`CLAUDE_PROJECT_DIR` before the payload's `cwd`, so an inherited value would point
+the hook at a store the MCP server, started in `projectRoot`, never reads.
+
+**Only the user's own text is the prompt.** A step's batch also holds what was
+injected into it: host reminders, tool contexts, this plugin's own notes. The prompt
+hook sends the text of messages whose source is the user, without whole
+`<system-reminder>` blocks; upstream journals what it receives as the prompt and
+ranks recall on it.
+
+**A call a PTC program made is the program's.** Such a call carries a `parent` and
+runs through the same events; the gate and the replacement leave it alone, because
+its result goes to the program and only the dispatch log is shaped for a reader.
 
 ## Cross-platform coverage
 

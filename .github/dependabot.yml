@@ -25,3 +25,21 @@ updates:
       include: scope
     labels:
       - dependencies
+
+  # ci.yml pins actions/checkout and actions/setup-node to exact releases; this
+  # entry is what moves those pins forward. It follows DeepSeek Harness's own
+  # cadence — a daily 04:00 Asia/Shanghai run with a 30-day cooldown — so a
+  # release that turns out to be broken is dealt with upstream before it lands here.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: '0 4 * * *'
+      timezone: Asia/Shanghai
+    cooldown:
+      default-days: 30
+    commit-message:
+      prefix: chore
+      include: scope
+    labels:
+      - dependencies

@@ -23,16 +23,20 @@ jobs:
   test:
     name: Unit and integration tests
     runs-on: ${{ matrix.os }}
+    # A hung test or a stalled install is cut off instead of holding a runner for hours.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         # The plugin is used on Windows, Linux and macOS; path handling differs.
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      # Pinned to the exact releases DeepSeek Harness pins in its own workflows:
+      # a floating tag can change what the same commit's run does.
+      - uses: actions/checkout@v7.0.1
 
       # context-mode requires Node 24.15 or newer.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.0.0
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
@@ -44,9 +48,28 @@ jobs:
         env:
           npm_config_replace_registry_host: always
 
+      # A file the suite never imports (a script, or a branch only another platform
+      # reaches) can carry a syntax error into a release. `node -e` lists the files
+      # itself, so the check does not depend on how each shell expands a glob.
+      - name: Syntax check
+        run: >-
+          node -e "const {readdirSync}=require('node:fs');const {spawnSync}=require('node:child_process');const files=['index.js'].concat(readdirSync('test',{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.js')).map(e=>'test/'+e.name),readdirSync('scripts',{withFileTypes:true}).filter(e=>e.isFile()&&e.name.endsWith('.mjs')).map(e=>'scripts/'+e.name));let failed=0;for(const f of files){const r=spawnSync(process.execPath,['--check',f],{encoding:'utf8'});if(r.status!==0){failed++;process.stdout.write(r.stderr||'')}}console.log('node --check passed for '+files.length+' files');process.exit(failed?1:0)"
+
+      # The release steps ask that package.json and the top CHANGELOG.md heading name
+      # the same version; this fails the run instead of leaving that to the eye.
+      - name: Version consistency
+        run: >-
+          node -e "const fs=require('node:fs');const v=JSON.parse(fs.readFileSync('package.json','utf8')).version;const m=fs.readFileSync('CHANGELOG.md','utf8').match(/^## \[(\d[^\]]*)\]/m);const c=m?m[1]:'(no version heading)';console.log('package.json version '+v+', CHANGELOG.md top version '+c);if(c!==v){console.error('version mismatch: package.json has '+v+' but CHANGELOG.md top heading has '+c);process.exit(1)}"
+
       # The integration tests run the real context-mode this package depends on.
       - name: Unit and integration tests
         run: npm test
+
+      # Each guarded behaviour is removed in turn and the suite must go red. The
+      # check rewrites files and re-runs the suite, so it runs once per commit.
+      - name: Mutation check
+        if: runner.os == 'Linux'
+        run: npm run test:mutation
 
       # `npm pack` runs the tests first through prepack, so a broken build cannot be packed.
       - name: Pack
@@ -57,19 +80,24 @@ jobs:
     # Scheduled or by hand: a push or pull request already tests the pinned release.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # A newer upstream is a notice to look, not a broken main. The job's own
-    # status says whether the latest release still works with this plugin.
-    continue-on-error: true
+    # A stalled install or a hung test is cut off instead of holding a runner for hours.
+    timeout-minutes: 15
+    # A newer upstream is a notice to look, not a broken main: this job gates no push
+    # or pull request. It is deliberately not continue-on-error, so a scheduled run
+    # that fails turns red in Actions and sends its notification instead of passing
+    # quietly. The job's own status says whether the latest release still works.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.0.0
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
+      # --ignore-scripts matches the main job's `npm ci`: the release fetched here at
+      # run time does not get to run its install scripts on the runner.
       - name: Install the latest context-mode over the pinned one
-        run: npm install --no-save context-mode@latest
+        run: npm install --no-save --ignore-scripts context-mode@latest
 
       - name: Show which release this ran against
         run: node -p "'context-mode ' + require('./node_modules/context-mode/package.json').version"
