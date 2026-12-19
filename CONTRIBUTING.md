@@ -46,16 +46,26 @@ npm run test:mutation # breaks guarded behaviours in turn; each must turn the su
 1. Bump `version` in `package.json` (and `package-lock.json`).
 2. Add a `CHANGELOG.md` entry.
 3. `npm test` and `npm run test:e2e` green.
-4. `npm publish --registry https://registry.npmjs.org`. A mirror configured as the
-   default registry is fine for installing, but the package is published to
-   npmjs.org and the auth token is scoped to that registry. The registry answers
-   that the package is being processed; poll it until the new version appears (a
-   minute or two) with `npm view dsh-context-mode-pure version --registry
-   https://registry.npmjs.org`. Do **not** publish again meanwhile — a second
-   attempt fails against the version that is being staged.
-5. Tag `vX.Y.Z` at the commit that was published, create a GitHub Release for it
-   and mark it Latest. Check that `package.json`, the top `CHANGELOG.md` heading,
-   the tag, the Release and npm's `latest` all name the same version.
+4. Publish. Two orders lead to the same result.
+   - **By hand** (works today). `npm publish --registry https://registry.npmjs.org`.
+     A mirror configured as the default registry is fine for installing, but the
+     package is published to npmjs.org and the auth token is scoped to that
+     registry. The registry answers that the package is being processed; poll it
+     until the new version appears (a minute or two) with `npm view
+     dsh-context-mode-pure version --registry https://registry.npmjs.org`. Do
+     **not** publish again meanwhile — a second attempt fails against the version
+     that is being staged. Then tag `vX.Y.Z` at the commit that was published and
+     create a GitHub Release for it, marked Latest; the `Release` workflow finds
+     the version on npm and does nothing.
+   - **From a tag** (needs the trusted publisher). Tag `vX.Y.Z` first and push it.
+     The `Release` workflow runs the suite on that commit, publishes with
+     provenance and creates the GitHub Release. It needs the package's trusted
+     publisher on npmjs.com: owner `TeFuirnever`, repository
+     `dsh-context-mode-pure`, workflow `release.yml`. Until that is set, a tag
+     pushed before the version is on npm fails the publish step; publish by hand,
+     then re-run the workflow.
+5. Check that `package.json`, the top `CHANGELOG.md` heading, the tag, the Release
+   and npm's `latest` all name the same version.
 6. After a DSH upgrade, re-run the live check (large output becomes a pointer;
    oversized unranged read is denied) — CI cannot cover activation.
 
