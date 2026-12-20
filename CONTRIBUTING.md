@@ -37,6 +37,8 @@ npm run test:mutation # breaks guarded behaviours in turn; each must turn the su
   opens. Run it before upgrading the dependency and commit the result.
 - `scripts/make-promo-images.py` — draws the README diagrams into `docs/assets`
   (needs Pillow and the fonts it names).
+- `scripts/promo-scan.mjs` — lists recent DeepSeek Harness discussions by the pain
+  their title suggests, read-only; `docs/PROMOTION.md` has the rules for replying.
 
 ## Code conventions
 

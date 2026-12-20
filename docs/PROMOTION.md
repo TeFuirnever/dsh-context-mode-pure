@@ -271,6 +271,16 @@ showcase thread still has no comments and context-mode's two issues are still
 unanswered. Traffic at that point: npm 1,561 downloads for 12-12 to 12-18, GitHub
 5 stars, upstream still at 2.2.22, the daily upstream CI run green.
 
+To repeat the search: `node scripts/promo-scan.mjs --since <date>`. It lists the
+discussions created since that date, tags each title with the pain it looks like
+(tool-output, compaction, schema, cost, bug), marks the threads this file already
+links an answer to, and posts nothing.
+
+Evening of 2026-12-20: 25 more discussions, none on topic (compaction and
+tool-schema threads, a read-tool encoding bug, lag, a runaway background command).
+#15973 and #16123 each got two more comments about the shape of the cost and about
+tool injection; none was addressed to the plugin, so nothing was added.
+
 ## Why there is no follow-up post on #15619 (2026-12-16)
 
 > **Superseded on 2026-12-18.** The follow-up was posted on 12-18; see the 2026-12-19
