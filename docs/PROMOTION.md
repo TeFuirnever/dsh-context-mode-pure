@@ -125,6 +125,7 @@ License: MIT (plugin). context-mode itself is Elastic License 2.0.
   - [#15973 1217 后 token 消耗翻倍](https://github.com/deepseek-ai/deepseek-harness/discussions/15973#discussioncomment-20547391) (2026-12-19)
   - [#15651 side requests exceed the context window](https://github.com/deepseek-ai/deepseek-harness/discussions/15651#discussioncomment-20547393) (2026-12-19)
   - [#14987 本地协同引擎附件，省输入侧 token](https://github.com/deepseek-ai/deepseek-harness/discussions/14987#discussioncomment-20547394) (2026-12-19)
+  - [#16123 1214 之后用不起了](https://github.com/deepseek-ai/deepseek-harness/discussions/16123#discussioncomment-20559647) (2026-12-20)
   Core-bug / compaction-feature threads (#13902, #14894) were deliberately left alone —
   the plugin is not a fix for those, and pitching there would be off-topic.
 - **Official-repo coverage:**
@@ -260,6 +261,15 @@ older ones), token meter and context indicator bugs, tool-schema and system-prom
 overhead (#15785, #15678, #15216, #15262), pain the plugin does not touch (images
 and transport size: #16008, #16041, #15302, #14462), and other people's showcase
 threads (#15867, #16059, #15893, #15748).
+
+Follow-up on 2026-12-20: one more reply on
+[#16123](https://github.com/deepseek-ai/deepseek-harness/discussions/16123#discussioncomment-20559647)
+(cost explosion after 1214; the same tool-output angle, written for cost). None of
+the three threads answered our comments; #15973 got two more comments about DSH
+being slow, which this plugin does not address, so nothing was added there. The
+showcase thread still has no comments and context-mode's two issues are still
+unanswered. Traffic at that point: npm 1,561 downloads for 12-12 to 12-18, GitHub
+5 stars, upstream still at 2.2.22, the daily upstream CI run green.
 
 ## Why there is no follow-up post on #15619 (2026-12-16)
 
