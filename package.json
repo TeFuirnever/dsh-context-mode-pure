@@ -51,7 +51,7 @@
   },
   "homepage": "https://github.com/TeFuirnever/dsh-context-mode-pure#readme",
   "dependencies": {
-    "context-mode": "2.2.22"
+    "context-mode": "2.2.24"
   },
   "dsh": {
     "bundle": {
