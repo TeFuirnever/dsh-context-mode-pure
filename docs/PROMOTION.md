@@ -296,3 +296,38 @@ What was done instead: the limit is now stated where users actually read it —
 both READMEs describe `ctx_resume` honestly instead of promising a summary the
 plugin cannot deliver on DSH, and DETAIL.md explains the cause. When DSH passes
 `_meta.sessionId` the notes can simply be removed; the plugin needs no change.
+
+## Release 0.3.6 notifications (2027-01-02)
+
+Checked upstream `context-mode` at **v2.2.26** that day: **no official DSH support**.
+`src/adapters/` contains claude-code, codex, copilot-cli, gemini, kiro, opencode,
+pi, qwen, table, vscode and zcode — no `dsh`; the README has no DeepSeek Harness
+mention; the 2.2.23–2.2.26 release notes have none either (the tree hits for
+"harness" are its own e2e test harness). #1490 and #1498 are open with only the
+bot intake and our comments; no maintainer reply. The repo says it implements
+ideas itself instead of accepting PRs, so there is no upstream merge: the DSH
+adapter lives in the separate community repo `TeFuirnever/dsh-context-mode-pure`,
+all on `main` at `2523777`.
+
+Notifications sent after the release:
+
+| Channel | Update |
+| --- | --- |
+| [GitHub Release v0.3.6](https://github.com/TeFuirnever/dsh-context-mode-pure/releases/tag/v0.3.6) / npm | Latest; notes cover dependency 2.2.22 → 2.2.26 and schema 11 → 12 |
+| DSH showcase [#15459](https://github.com/deepseek-ai/deepseek-harness/discussions/15459) | body updated to context-mode 2.2.26 and 58 tests; release comment [discussioncomment-21018317](https://github.com/deepseek-ai/deepseek-harness/discussions/15459#discussioncomment-21018317) |
+| context-mode [#1498](https://github.com/mksglu/context-mode/issues/1498) | body updated to plugin 0.3.6 / context-mode 2.2.26 / 58 tests; update comment [issuecomment-8308120275](https://github.com/mksglu/context-mode/issues/1498#issuecomment-8308120275) |
+| context-mode [#1490](https://github.com/mksglu/context-mode/issues/1490) | update comment [issuecomment-8308120747](https://github.com/mksglu/context-mode/issues/1490#issuecomment-8308120747), notes native dsh support is still absent |
+| DSH Hub Workshop [#192](https://github.com/omdsh-dev/dsh-hub-workshop/issues/192) | update comment [issuecomment-8308121274](https://github.com/omdsh-dev/dsh-hub-workshop/issues/192#issuecomment-8308121274); 0.3.6 supersedes the 0.2.0 note |
+| dsh-plugin.org [#1115](https://github.com/dshplugin/dsh-plugin-hub/issues/1115) | update comment [issuecomment-8308137604](https://github.com/dshplugin/dsh-plugin-hub/issues/1115#issuecomment-8308137604) on the closed accepted submission; listing facts unchanged |
+
+Not bumped, deliberately: the version-agnostic pain replies (#13506, #12798,
+#15973, #15651, #14987, #16123); the merged awesome-dsh-plugin entry (no version
+field); the bug-status comment on DSH #15619 (latest reported state is still
+plugin 0.3.2 / 2.2.21); context-mode #1561 (closed bug report, fixed upstream in
+2.2.23).
+
+Forums: **not posted**. LINUX DO, the context-mode Discord, WeChat, B站, V2EX
+and 掘金 need accounts and there is no logged-in session here. A web search on
+2027-01-02 found no forum thread for the plugin — only the GitHub repo, npm, the
+DSH showcase and third-party listings; dshbazaar.io still showed 0.3.5 on its
+page (a third-party cache, not a channel we control).
