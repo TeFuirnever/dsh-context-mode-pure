@@ -4,6 +4,25 @@ All notable changes to this plugin are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [SemVer](https://semver.org/).
 
+## [0.3.6] - 2027-01-02
+
+### Changed
+- `context-mode` dependency 2.2.22 → 2.2.26. `src/adapters/claude-code.ts` has no
+  commits between the two tags, so the payload fields, replies and tool names the
+  plugin maps are unchanged; the hook's failure line (`the hook failed (...)`) is
+  the same.
+- Upstream fixes in this range: indexing a path or URL again replaces its old
+  text instead of keeping both; a search token that crosses the 4096-byte cut is
+  indexed whole; a fetched page is decoded by its charset; a relative or `~`
+  `CONTEXT_MODE_DATA_DIR` is read under the home directory; Bash rules reach more
+  shell forms, and `ctx_search` leaves out files a Read deny rule covers; a store
+  written by a newer release names its own update.
+- **The store moves from schema 11 to 12, one-way.** `sources` gains `chunk_lo`
+  and `chunk_hi`, filled from the chunks already stored; no chunk is dropped. A
+  hook or an active call stops before the step, and the plain open or the
+  after-reply build runs it. Going back to 2.2.22 on a migrated store reports a
+  stale schema. The test that opens a real older store still passes.
+
 ## [0.3.5] - 2026-12-19
 
 ### Fixed
