@@ -331,3 +331,65 @@ and 掘金 need accounts and there is no logged-in session here. A web search on
 2027-01-02 found no forum thread for the plugin — only the GitHub repo, npm, the
 DSH showcase and third-party listings; dshbazaar.io still showed 0.3.5 on its
 page (a third-party cache, not a channel we control).
+
+## Third context-pain pass and new showcase (2027-01-02, late)
+
+Scope of this pass: all **1,067** DeepSeek Harness discussions created 2026-12-21
+through 2027-01-02 were fetched day by day (titles), then searched in their bodies
+for output / big-file / context-bloat / token / spill / context-mode terms; **174**
+older body matches from 2026-11-20 to 2026-12-20 were re-checked; old threads'
+new comments and global GitHub Discussions/Issues were checked too.
+
+Replied:
+
+- [#16573 改进建议：减少文件与数据分析任务的步骤数和上下文 token 增长](https://github.com/deepseek-ai/deepseek-harness/discussions/16573#discussioncomment-21018827)
+  — the author measured 44 steps / 3.22M tokens and named "tool calls and results
+  re-carried every later step" as an amplifier. The reply covers only the
+  tool-output part (store + pointer + `ctx_search`; live check 37,692 B → pointer
+  → line 300 returned; current 0.3.6 / context-mode 2.2.26) and says explicitly
+  that it does not reduce steps or change prompts, presets, PTC or compaction.
+
+Left alone, and why (representative):
+
+- #16576 / #16651 — same author, scope control and Standard/PTC orchestration;
+  the plugin does not reduce steps or round trips, and #16573 is the one thread
+  where tool-result retention is the stated mechanism.
+- #17199 — provider 503 `large decoded request budget is busy` and retry path;
+  the plugin cannot fix it (and the thread asks maintainers about provider vs
+  retry). It only notes 79.6 MB of mostly historical tool output, which is
+  prevention, not a fix.
+- #17264 — timeline side requests under proxy-layer compression; unbounded
+  `snapshot.messages` is a DSH bug, not the plugin's store.
+- #14276 — DSH's bash tool already tail-truncates before `tools/post-execute`;
+  the plugin cannot recover the clipped head or the nested spill.
+- Core compaction / overflow / memory bugs (#16189, #16850, #16388, #16469,
+  #16533, #17031, ...), tool-schema / system-prompt overhead (#16344, #16652,
+  #17014, #17074), images / CUA / offload (#16041, #16180, #16924), and other
+  people's showcases or tools (#17148, #16988, #17184).
+
+New standalone post:
+
+- [awesome-dsh-plugin Discussions #29137 — Show and tell](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/discussions/29137)
+  `[Unofficial] dsh-context-mode-pure 0.3.6 — 大工具输出换成可搜索的指针（原样运行 context-mode 2.2.26）`.
+  The awesome-list repo had no thread for this plugin; the post is bilingual with
+  two diagrams, install/config, honest limits and links to the release and the
+  DSH showcase. Listed 2027-01-02; 0 comments at posting time.
+
+Channels checked this pass:
+
+- awesome-dsh-plugin Discussions: searched for context / token / compaction /
+  plugin recommendation terms; no other relevant thread (the recent Q&A #29125
+  asks for study/review plugins). `dsh-context-mode-pure` had no existing thread.
+- omdsh-dev/dsh-hub-workshop Discussions: only the welcome thread — not used;
+  the submission issue #192 was already updated with 0.3.6.
+- dshplugin/dsh-plugin-hub: Discussions disabled; listing issue #1115 was already
+  updated with 0.3.6.
+- External forums (LINUX DO, context-mode Discord, 微信, B站, V2EX, 掘金): still
+  account-gated and not posted to; no logged-in session. Web search on
+  2027-01-02 found no existing forum thread for the plugin.
+- awesome-dsh-plugin list entry: no version field, nothing to change.
+
+The `promo-scan.mjs` title scan is a useful first pass but missed body-only
+matches; this pass fetched every thread by day (`1,067`) and searched bodies with
+the discussion search. A future pass can reuse that split: day-by-day fetch for
+completeness, body search for relevance.
